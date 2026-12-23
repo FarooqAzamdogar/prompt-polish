@@ -1,0 +1,34 @@
+name: CI
+
+# Manual only, so that pushes and pull requests do not use GitHub Actions minutes.
+# Everything here also runs on your own machine with: npm run verify
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run typecheck
+      - run: npm run lint:setup
+      - run: npm run lint
+      - run: npm test
+      - run: npm run compile
+      # The extension-host tests need a display on Linux. No provider keys are used: providers are faked.
+      - run: xvfb-run -a npm run test:integration
+      - run: npm run package
+      - run: npx vsce ls
+      - uses: actions/upload-artifact@v4
+        with:
+          name: promptpolish-vsix
+          path: "*.vsix"
