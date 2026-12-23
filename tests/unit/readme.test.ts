@@ -110,7 +110,7 @@ describe('what the README says', () => {
 describe('the logo and the link-preview picture', () => {
   it('the preview shows a before and after that the engine really gives', async () => {
     const card = read('website/assets/social-card.svg');
-    const lines = [...card.matchAll(/<text\b[^>]*font-family="Consolas[^>]*>([\s\S]*?)<\/text>/g)].map((match) => match[1].replace(/<[^>]+>/g, ''));
+    const lines = [...card.matchAll(/<text\b[^>]*font-family="'Martian Mono'[^>]*>([\s\S]*?)<\/text>/g)].map((match) => match[1].replace(/<[^>]+>/g, ''));
     expect(lines).toHaveLength(2);
     expect((await rewritePrompt({ text: lines[0], mode: 'fix', provider })).improvedPrompt).toBe(lines[1]);
   });
@@ -125,6 +125,8 @@ describe('the logo and the link-preview picture', () => {
     expect(logo).toContain('<title id="logo-title">PromptPolish</title>');
     expect(logo).not.toMatch(/<script|<image\b|href=|@import/i);
     // The one-colour mark for the activity bar takes its colour from the editor.
-    expect(read('media/icon.svg')).toContain('stroke="currentColor"');
+    expect(read('media/icon.svg')).toContain('fill="currentColor"');
+    // Flat: the logo uses no gradient, filter or picture.
+    expect(logo).not.toMatch(/Gradient|<filter|<pattern/);
   });
 });

@@ -1,15 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="logo-title">
   <title id="logo-title">PromptPolish</title>
-  <defs>
-    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f4ad6a"/>
-      <stop offset="1" stop-color="#b8480d"/>
-    </linearGradient>
-  </defs>
-  <rect width="128" height="128" rx="29" fill="url(#tile)"/>
-  <!-- A prompt mark, then a line that starts rough and comes out straight. -->
-  <g fill="none" stroke="#fffaf2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M30 34 52 54 30 74" stroke-width="11"/>
-    <path d="M30 95c4-9 9-9 13 0s9 9 13 0 9-9 13 0H98" stroke-width="8.5"/>
-  </g>
+  <!-- The letter P with a prompt mark cut out of it. Two flat colours, no effects. -->
+  <rect width="128" height="128" rx="30" fill="#f26b21"/>
+  <path fill="#fffaf3" fill-rule="evenodd" d="M33 24h36a29 29 0 0 1 0 58H55v22H33zM61.2 35.8a4.5 4.5 0 0 0-6.4 6.4L65.6 53 54.8 63.800a4.5 4.5 0 0 0 6.4 6.4l14-14a4.5 4.5 0 0 0 0-6.4z"/>
 </svg>

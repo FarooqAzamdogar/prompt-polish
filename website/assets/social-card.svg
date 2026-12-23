@@ -1,31 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
-  <!-- The picture link previews show. Rendered to social-card.png by tools/render-art.cjs.
-       The before and after lines are real output of the built-in engine (see tests/unit/readme.test.ts). -->
-  <defs>
-    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f4ad6a"/>
-      <stop offset="1" stop-color="#b8480d"/>
-    </linearGradient>
-  </defs>
-  <rect width="1200" height="630" fill="#14130f"/>
-  <rect x="0" y="0" width="1200" height="8" fill="url(#tile)"/>
+  <!-- The picture link previews show. Rendered to social-card.png by tools/render-art.cjs, which
+       supplies the site's fonts. The before and after lines are real output of the built-in engine
+       (see tests/unit/readme.test.ts). -->
+  <rect width="1200" height="630" fill="#141310"/>
+  <rect width="1200" height="10" fill="#f26b21"/>
 
-  <g transform="translate(80 84) scale(1.0625)">
-    <rect width="128" height="128" rx="29" fill="url(#tile)"/>
-    <g fill="none" stroke="#fffaf2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M30 34 52 54 30 74" stroke-width="11"/>
-      <path d="M30 95c4-9 9-9 13 0s9 9 13 0 9-9 13 0H98" stroke-width="8.5"/>
-    </g>
+  <g transform="translate(80 86)">
+    <rect width="128" height="128" rx="30" fill="#f26b21"/>
+    <path fill="#fffaf3" fill-rule="evenodd" d="M33 24h36a29 29 0 0 1 0 58H55v22H33zM61.2 35.8a4.5 4.5 0 0 0-6.4 6.4L65.6 53 54.8 63.800a4.5 4.5 0 0 0 6.4 6.4l14-14a4.5 4.5 0 0 0 0-6.4z"/>
   </g>
-  <text x="248" y="150" font-family="Georgia, 'Palatino Linotype', serif" font-weight="700" font-size="76" fill="#ece9e1">PromptPolish</text>
-  <text x="250" y="200" font-family="'Segoe UI', system-ui, Arial, sans-serif" font-size="30" fill="#a8a397">A prompt improver for AI coding agents in VS Code and Cursor</text>
+  <text x="244" y="158" font-family="Figtree, 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="84" letter-spacing="-3" fill="#f3f0ea">PromptPolish</text>
+  <text x="247" y="204" font-family="'Instrument Sans', 'Segoe UI', Arial, sans-serif" font-size="29" fill="#a8a397">A prompt improver for AI coding agents in VS Code and Cursor</text>
 
-  <rect x="80" y="278" width="1040" height="196" rx="16" fill="#1d1b16" stroke="#37342b" stroke-width="2"/>
-  <text x="112" y="328" font-family="'Segoe UI', system-ui, Arial, sans-serif" font-weight="600" font-size="20" letter-spacing="2" fill="#a8a397">YOU TYPE</text>
-  <text x="112" y="368" font-family="Consolas, 'Cascadia Code', monospace" font-size="29" fill="#ece9e1"><tspan fill="#f08a7c" text-decoration="line-through">teh</tspan> login <tspan fill="#f08a7c" text-decoration="line-through">buton</tspan> <tspan fill="#f08a7c" text-decoration="line-through">dosnt</tspan> work in <tspan fill="#d9b45a">src/auth/login.ts</tspan></text>
-  <text x="112" y="412" font-family="'Segoe UI', system-ui, Arial, sans-serif" font-weight="600" font-size="20" letter-spacing="2" fill="#a8a397">YOU SEND</text>
-  <text x="112" y="452" font-family="Consolas, 'Cascadia Code', monospace" font-size="29" fill="#ece9e1"><tspan fill="#8fd49b">The</tspan> login <tspan fill="#8fd49b">button</tspan> <tspan fill="#8fd49b">doesn't</tspan> work in <tspan fill="#d9b45a">src/auth/login.ts</tspan></text>
+  <rect x="80" y="278" width="1040" height="196" rx="20" fill="#1d1b16" stroke="#37342b" stroke-width="2"/>
+  <text x="112" y="328" font-family="Figtree, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="19" letter-spacing="2.5" fill="#a8a397">YOU TYPE</text>
+  <text x="112" y="367" font-family="'Martian Mono', Consolas, monospace" font-size="24" fill="#f3f0ea"><tspan fill="#f08a7c" text-decoration="line-through">teh</tspan> login <tspan fill="#f08a7c" text-decoration="line-through">buton</tspan> <tspan fill="#f08a7c" text-decoration="line-through">dosnt</tspan> work in <tspan fill="#e3b341">src/auth/login.ts</tspan></text>
+  <text x="112" y="412" font-family="Figtree, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="19" letter-spacing="2.5" fill="#a8a397">YOU SEND</text>
+  <text x="112" y="451" font-family="'Martian Mono', Consolas, monospace" font-size="24" fill="#f3f0ea"><tspan fill="#8fd49b">The</tspan> login <tspan fill="#8fd49b">button</tspan> <tspan fill="#8fd49b">doesn't</tspan> work in <tspan fill="#e3b341">src/auth/login.ts</tspan></text>
 
-  <text x="80" y="548" font-family="'Segoe UI', system-ui, Arial, sans-serif" font-size="30" fill="#ece9e1">Works offline  ·  No API key  ·  Nothing sent  ·  Open source</text>
-  <text x="80" y="590" font-family="'Segoe UI', system-ui, Arial, sans-serif" font-size="24" fill="#a8a397">For Claude Code, Codex, GitHub Copilot Chat, Cursor and Gemini CLI</text>
+  <text x="80" y="548" font-family="Figtree, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="31" letter-spacing="-0.5" fill="#f3f0ea">Works offline  ·  No API key  ·  Nothing sent  ·  Open source</text>
+  <text x="80" y="590" font-family="'Instrument Sans', 'Segoe UI', Arial, sans-serif" font-size="24" fill="#a8a397">For Claude Code, Codex, GitHub Copilot Chat, Cursor and Gemini CLI</text>
 </svg>

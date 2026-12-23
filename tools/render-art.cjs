@@ -37,10 +37,15 @@ try {
   for (const [source, target, width, height] of pictures) {
     // A page that holds only the picture, at exactly the size wanted, on a see-through background.
     const page = path.join(scratch, `${path.basename(target)}.html`);
-    fs.writeFileSync(
-      page,
-      `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}img{display:block;width:${width}px;height:${height}px}</style><img src="${pathToFileURL(path.join(root, source))}">`,
-    );
+    // The picture is written into the page itself, not linked as an image, so that the site's
+    // fonts apply to any text in it: a linked SVG cannot load a font.
+    const font = (file) => pathToFileURL(path.join(root, 'website', 'assets', 'fonts', file));
+    const fonts =
+      `@font-face{font-family:Figtree;src:url("${font('figtree-latin-wght-normal.woff2')}") format("woff2");font-weight:300 900}` +
+      `@font-face{font-family:"Instrument Sans";src:url("${font('instrument-sans-latin-wght-normal.woff2')}") format("woff2");font-weight:400 700}` +
+      `@font-face{font-family:"Martian Mono";src:url("${font('martian-mono-latin-wght-normal.woff2')}") format("woff2");font-weight:100 800}`;
+    const picture = fs.readFileSync(path.join(root, source), 'utf8').replace(/<svg\b/, `<svg style="display:block;width:${width}px;height:${height}px"`);
+    fs.writeFileSync(page, `<!doctype html><meta charset="utf-8"><style>${fonts}html,body{margin:0;background:transparent}</style>${picture}`);
     execFileSync(
       chrome,
       [
@@ -50,6 +55,7 @@ try {
         '--allow-file-access-from-files',
         '--default-background-color=00000000',
         `--window-size=${width},${height}`,
+        '--virtual-time-budget=4000',
         `--screenshot=${path.join(root, target)}`,
         String(pathToFileURL(page)),
       ],

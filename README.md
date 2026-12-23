@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="media/logo.svg" width="96" height="96" alt="PromptPolish logo: a prompt mark above a line that starts rough and comes out straight">
+<img src="media/logo.svg" width="96" height="96" alt="PromptPolish logo: a white letter P with a prompt mark cut out of it, on an orange tile">
 
 # PromptPolish
 
