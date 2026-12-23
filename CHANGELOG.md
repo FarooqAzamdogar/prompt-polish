@@ -5,6 +5,7 @@
 - **A logo:** a prompt mark above a line that starts rough and comes out straight. It is the extension's icon, the website's icon and header mark, and the picture at the top of the README. The activity-bar icon is the same mark in one colour.
 - **The website is live** at https://prompt-polish-vscode.netlify.app, with a picture for link previews. `netlify.toml` holds the build command and the security headers.
 - `tools/render-art.cjs` redraws the PNG pictures from their SVG sources.
+- Built-in engine: a typo is now left alone when two words fit it about equally. "respone" used to become "respond", and "dosen" used to become "dozen". On the 192-typo test list the corrector now gets 160 right and 2 wrong; before it got 163 right and 5 wrong.
 
 ## 0.2.0 (24 December 2026)
 
