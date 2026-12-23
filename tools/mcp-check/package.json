@@ -1,0 +1,9 @@
+{
+  "name": "promptpolish-mcp-check",
+  "private": true,
+  "description": "Checks the PromptPolish MCP server against the official MCP client library. Kept apart from the extension so the extension itself has no MCP dependency.",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3"
+  }
+}

@@ -1,7 +1,7 @@
 **
 !dist/extension.js
+!dist/mcp.js
 !media/**
 !data/**
 !package.json
-!README.md
 !LICENSE
