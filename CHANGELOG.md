@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The repository is public, and the extension can be downloaded from the GitHub release page.
+- The packaged README now has its links rewritten to point at GitHub, so they work on an extension marketplace page.
+
 ## 0.2.1 (24 December 2026)
 
 - **A logo:** a prompt mark above a line that starts rough and comes out straight. It is the extension's icon, the website's icon and header mark, and the picture at the top of the README. The activity-bar icon is the same mark in one colour.

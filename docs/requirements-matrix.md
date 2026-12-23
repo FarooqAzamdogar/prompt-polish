@@ -184,8 +184,9 @@ A test agent ran 516 realistic prompts, about 1,420 single words and 22 timing i
 | Canonical links, sitemap, robots.txt | PASS | Written for the live address |
 | Builds from a fresh clone | PASS | `npm ci` and `npm run site` in a new clone of the pushed code |
 | Netlify building from the repository | NOT RUN | The project is not linked to the GitHub repository; the site was uploaded from this PC. `netlify.toml` is ready for linking |
-| "Source on GitHub" link | BROKEN for visitors | The repository is private, so the link and the words "open source" on the site are only true once it is made public |
-| Download of the extension from the site | Not offered | There is no public release yet. The site tells visitors to build the .vsix or get it from whoever built it |
+| "Source on GitHub" link | PASS | The repository was made public on 24 December 2026 at the owner's request, after a scan of the whole history for personal details and credentials found none. Checked signed out: the repository page answers 200 |
+| Download of the extension | PASS | GitHub release v0.2.1 with `promptpolish-0.2.1.vsix`, built from a clean copy of the tag. Downloaded back signed out and the checksum matched. Not on the VS Code Marketplace or Open VSX |
+| README animations on github.com | PASS (seen) | The public repository page was opened in headless Chrome: the logo, the About section and the first animation render, and the animation is running |
 | Logo | PASS (rendered) | `media/logo.svg`, with PNG versions drawn by Chrome. Looked at on light and dark backgrounds at 160, 64, 32 and 16 pixels, in the site header and in the link-preview picture. Not seen in the editor's extension list |
 | Lighthouse, Firefox, Safari, a phone | NOT RUN | |
 

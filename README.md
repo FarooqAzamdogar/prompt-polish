@@ -76,7 +76,7 @@ All 30 test prompts with the built-in engine's output are in [evals/results](eva
 
 PromptPolish is not on a marketplace yet. Install it from a `.vsix` file:
 
-1. Build the file (see [Package a .vsix](#package-a-vsix)), or get `promptpolish-0.2.1.vsix` from whoever built it.
+1. Download `promptpolish-0.2.1.vsix` from the [latest release](https://github.com/FarooqAzamdogar/prompt-polish/releases/latest), or build it yourself (see [Package a .vsix](#package-a-vsix)).
 2. In VS Code or Cursor, open the Command Palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS), run **Extensions: Install from VSIX...**, and choose the file.
 
    From a terminal, the VS Code equivalent is:

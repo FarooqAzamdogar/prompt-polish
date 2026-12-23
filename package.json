@@ -369,7 +369,7 @@
     "check": "npm run typecheck && npm run lint && npm test && npm run compile",
     "verify": "npm run check && npm run test:integration && node tools/mcp-check/check.mjs && npm run package",
     "vscode:prepublish": "npm run typecheck && node esbuild.mjs --production",
-    "package": "node tools/package-readme.cjs && vsce package --no-rewrite-relative-links --readme-path out/README.vsix.md",
+    "package": "node tools/package-readme.cjs && vsce package --readme-path out/README.vsix.md",
     "site": "esbuild website/build.ts --bundle --platform=node --format=esm --packages=external --outfile=out/site-build.mjs --log-level=warning && node out/site-build.mjs",
     "mcp:setup": "npm ci --prefix tools/mcp-check",
     "test:mcp": "npm run compile && node tools/mcp-check/check.mjs"
