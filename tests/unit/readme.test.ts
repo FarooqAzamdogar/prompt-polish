@@ -106,3 +106,25 @@ describe('what the README says', () => {
     expect((await rewritePrompt({ text: blocks[0], mode: 'fix', provider })).improvedPrompt).toBe(blocks[1]);
   });
 });
+
+describe('the logo and the link-preview picture', () => {
+  it('the preview shows a before and after that the engine really gives', async () => {
+    const card = read('website/assets/social-card.svg');
+    const lines = [...card.matchAll(/<text\b[^>]*font-family="Consolas[^>]*>([\s\S]*?)<\/text>/g)].map((match) => match[1].replace(/<[^>]+>/g, ''));
+    expect(lines).toHaveLength(2);
+    expect((await rewritePrompt({ text: lines[0], mode: 'fix', provider })).improvedPrompt).toBe(lines[1]);
+  });
+
+  it('every picture the manifest, the README and the site point at exists, and the PNGs are PNGs', () => {
+    const manifest = JSON.parse(read('package.json')) as { icon: string };
+    expect(manifest.icon).toBe('media/icon.png');
+    for (const file of ['media/icon.png', 'website/assets/apple-touch-icon.png', 'website/assets/social-card.png']) {
+      expect(readFileSync(join(root, file)).subarray(1, 4).toString('latin1'), file).toBe('PNG');
+    }
+    const logo = read('media/logo.svg');
+    expect(logo).toContain('<title id="logo-title">PromptPolish</title>');
+    expect(logo).not.toMatch(/<script|<image\b|href=|@import/i);
+    // The one-colour mark for the activity bar takes its colour from the editor.
+    expect(read('media/icon.svg')).toContain('stroke="currentColor"');
+  });
+});

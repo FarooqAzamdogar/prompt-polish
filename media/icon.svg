@@ -1,7 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M4 20l9.5-9.5"/>
-  <path d="M13 7l4 4"/>
-  <path d="M15.5 4.5l4 4-2.5 2.5-4-4z"/>
-  <path d="M6 4v3M4.5 5.5h3"/>
-  <path d="M19 15v3M17.5 16.5h3"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+  <!-- The PromptPolish mark in one colour, for the editor's activity bar. -->
+  <path d="M5 4.5 10.5 9.5 5 14.5" stroke-width="2"/>
+  <path d="M5 19.5c1-2.2 2.2-2.2 3.2 0s2.2 2.2 3.2 0 2.2-2.2 3.2 0H19" stroke-width="1.6"/>
 </svg>

@@ -101,9 +101,17 @@ a {
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
   color: var(--ink);
   font: 600 1.2rem var(--serif);
   text-decoration: none;
+}
+
+.brand img {
+  display: block;
+  border-radius: 7px;
 }
 
 nav {

@@ -62,7 +62,7 @@ function expandIncludes(file: string, html: string): string {
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(join(dist, 'assets'), { recursive: true });
 cpSync(join(source, 'assets'), join(dist, 'assets'), { recursive: true });
-cpSync(join(root, 'media', 'icon.svg'), join(dist, 'assets', 'icon.svg'));
+cpSync(join(root, 'media', 'logo.svg'), join(dist, 'assets', 'logo.svg'));
 
 // Browser scripts: TypeScript in, plain scripts out. The saved results are
 // inlined into the demo script, so the pages make no request for them.

@@ -124,7 +124,10 @@ export function layout(file: string, meta: PageMeta, body: string, site: SiteInf
   const description = escapeHtml(meta.description);
   // A canonical link and og:url need the public address, which is only known when SITE_URL is set.
   const addressed = site.url
-    ? `\n  <link rel="canonical" href="${pageUrl(site, file)}">\n  <meta property="og:url" content="${pageUrl(site, file)}">`
+    ? `\n  <link rel="canonical" href="${pageUrl(site, file)}">\n  <meta property="og:url" content="${pageUrl(site, file)}">` +
+      // Link previews only accept a picture given by its full address.
+      `\n  <meta property="og:image" content="${site.url}/assets/social-card.png">\n  <meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">` +
+      `\n  <meta property="og:image:alt" content="PromptPolish: a prompt improver for AI coding agents in VS Code and Cursor">\n  <meta name="twitter:image" content="${site.url}/assets/social-card.png">`
     : '';
   const scripts = ['assets/site.js', ...meta.scripts].map((src) => `\n  <script src="${escapeHtml(src)}" defer></script>`).join('');
   const data =
@@ -147,11 +150,12 @@ export function layout(file: string, meta: PageMeta, body: string, site: SiteInf
   <meta property="og:type" content="website">
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${description}">
-  <meta name="twitter:card" content="summary">
+  <meta name="twitter:card" content="${site.url ? 'summary_large_image' : 'summary'}">
   <meta name="twitter:title" content="${title}">
   <meta name="twitter:description" content="${description}">${addressed}
   <meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}">
-  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="assets/site.css">
   <script src="assets/boot.js"></script>${scripts}${data}
 </head>
@@ -159,7 +163,7 @@ export function layout(file: string, meta: PageMeta, body: string, site: SiteInf
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="wrap">
-      <a class="brand" href="index.html">PromptPolish</a>
+      <a class="brand" href="index.html"><img src="assets/logo.svg" width="28" height="28" alt=""> PromptPolish</a>
       <nav aria-label="Main">
         ${nav}
         <a href="${REPOSITORY}">Source on GitHub</a>
