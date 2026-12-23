@@ -1,0 +1,59 @@
+<!--meta {"title": "Fix only, Improve and Detailed modes | PromptPolish", "description": "The three PromptPolish modes: Fix only corrects spelling and grammar, Improve organizes the prompt, and Detailed adds steps and an acceptance checklist."} -->
+<section>
+  <div class="wrap">
+    <h1>Three modes</h1>
+    <p class="lede">Choose how much PromptPolish changes. Every mode follows the same rule: the rewrite asks for what you asked for, and nothing more.</p>
+  </div>
+</section>
+
+<section aria-labelledby="fix-title">
+  <div class="wrap">
+    <h2 id="fix-title">Fix only</h2>
+    <p class="prose">Corrects spelling, grammar, capitalization and punctuation, and repairs run-on sentences. Your wording, the order of your sentences and your structure stay as they were. No headings, lists or questions are added. If something was unclear, it stays exactly as unclear.</p>
+    <p class="prose">Use it when the prompt already says what you want and you only need it cleaned up.</p>
+  </div>
+</section>
+
+<section aria-labelledby="improve-title">
+  <div class="wrap">
+    <h2 id="improve-title">Improve</h2>
+    <p class="prose">The default. It fixes the language, then organizes the prompt so an agent can act on it. It covers whichever of these your prompt gives it material for, in this order:</p>
+    <ol class="prose">
+      <li>The goal, stated first.</li>
+      <li>Relevant context: what is happening now, the files involved, what you tried.</li>
+      <li>Each specific requirement.</li>
+      <li>Constraints: what to avoid or leave alone.</li>
+      <li>What the finished result looks like, but only if you said so or it follows directly from the request.</li>
+    </ol>
+    <p class="prose">It stays proportional. A one-line request becomes one or two clear sentences, not a page. Parts your prompt says nothing about are left out, not filled in.</p>
+    <p class="prose">When something is ambiguous in a way that would change what gets built, Improve keeps the ambiguity and adds a short "Open questions" section at the end, so you can answer before sending.</p>
+  </div>
+</section>
+
+<section aria-labelledby="detailed-title">
+  <div class="wrap">
+    <h2 id="detailed-title">Detailed</h2>
+    <p class="prose">Turns the prompt into a structured brief: goal, context, numbered steps, constraints and an acceptance checklist. Every step and every checklist item is derived from something you asked for. The mode adds structure, not scope: a short request still gets a short brief.</p>
+    <p class="prose">Use it for larger tasks where you want the agent to work through the request in order and confirm each part.</p>
+  </div>
+</section>
+
+<section aria-labelledby="all-title">
+  <div class="wrap">
+    <h2 id="all-title">What every mode keeps</h2>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th scope="col">Kept</th><th scope="col">How</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Your intent</td><td>The model is told not to add facts, features, technologies, assumptions or quality bars, and not to drop anything you said.</td></tr>
+          <tr><td>Negations and strength</td><td>"Don't change the API" stays a prohibition. "If possible" stays tentative. A local check warns you if a negation seems to be missing.</td></tr>
+          <tr><td>Code, paths, URLs, identifiers, quoted errors</td><td>Detected spans are replaced by placeholders before sending and restored afterwards. A reply that drops or alters one is rejected.</td></tr>
+          <tr><td>Language and script</td><td>The rewrite and the change list are written in the language you used. Nothing is translated.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Detection of technical text is pattern-based and will miss some things, for example an error message with no quotes around it. Those are protected only by the model's instructions. Always read the result before you send it.</p>
+  </div>
+</section>

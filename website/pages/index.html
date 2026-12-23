@@ -1,0 +1,77 @@
+<!--meta {"title": "PromptPolish: a prompt improver for VS Code and Cursor", "description": "PromptPolish rewrites rough prompts for AI coding agents into clear ones, without changing what you asked for. Code, paths and error messages stay exact.", "scripts": ["assets/examples.js", "assets/demo.js"]} -->
+<section>
+  <div class="wrap">
+    <h1>Send your coding agent the prompt you meant to write</h1>
+    <p class="lede">PromptPolish is an editor extension that rewrites a rough, typo-ridden prompt into a clear one. It fixes the language and organizes the request. It does not add requirements, and it keeps your code, file paths and error messages character for character.</p>
+    <p><a href="get-started.html">Install and set up</a> · <a href="examples.html">See more examples</a></p>
+  </div>
+</section>
+
+<section aria-labelledby="demo-title">
+  <div class="wrap" id="demo">
+    <h2 id="demo-title">Before and after</h2>
+    <div class="demo-tabs" role="group" aria-label="Choose an example"></div>
+    <div class="demo-panes">
+      <div>
+        <p class="pane-label">Your prompt</p>
+        <div class="prompt" id="demo-before"></div>
+      </div>
+      <div>
+        <p class="pane-label">Improved · <span id="demo-mode"></span> mode</p>
+        <div class="prompt" id="demo-after" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="demo-meta">
+      <button type="button" id="demo-diff" aria-pressed="false">Show word diff</button>
+      <ul id="demo-changes" aria-label="What changed"></ul>
+    </div>
+    <p class="provenance">These are saved results, not a live service. Each one is the actual output of a Claude Opus model given PromptPolish's instructions on 22 December 2026, accepted by the extension's validation. They were produced in a test harness, not through a production API key. Nothing you do on this page is sent anywhere.</p>
+  </div>
+</section>
+
+<section aria-labelledby="who-title">
+  <div class="wrap">
+    <h2 id="who-title">Who it is for</h2>
+    <p class="prose">People who type prompts quickly into Claude Code, Codex, Copilot Chat or Cursor, and then watch the agent build the wrong thing because the prompt was ambiguous, half-finished or full of typos. PromptPolish sits between your first draft and the agent. You review the rewrite, edit it if you want, and send it yourself.</p>
+    <div class="grid">
+      <div>
+        <h3>Same request, clearer words</h3>
+        <p>The rewrite asks for what you asked for. No extra features, libraries, tests or acceptance criteria that you did not mention.</p>
+      </div>
+      <div>
+        <h3>Technical text stays exact</h3>
+        <p>Detected code, paths, URLs, identifiers and quoted errors are locked before the model sees the prompt, and checked afterwards. A rewrite that alters one is rejected.</p>
+      </div>
+      <div>
+        <h3>Your language</h3>
+        <p>The rewrite stays in the language and script you wrote in. Roman Urdu stays in Latin letters; Spanish stays Spanish.</p>
+      </div>
+      <div>
+        <h3>Works with no key</h3>
+        <p>The built-in engine corrects and organizes English prompts on your computer, sending nothing. For a full rewrite, switch to your own Anthropic or OpenAI key, a local model, or your editor's models. No account, no telemetry, no server in between.</p>
+      </div>
+      <div>
+        <h3>A checklist before you send</h3>
+        <p>As you type, the panel guesses the kind of task and shows what an agent usually needs for it: for a bug, where it is, what happens, what should happen, and when. One button adds a blank line for each missing item, and another adds the errors your editor already shows for the open file.</p>
+      </div>
+      <div>
+        <h3>Your layout, your saved prompts</h3>
+        <p>Write the sections as plain labels, Markdown headings or XML tags. Save a prompt you reuse, with blanks such as {{file}} to fill in when you load it. Saved prompts stay on your computer.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="how-title">
+  <div class="wrap">
+    <h2 id="how-title">How it works</h2>
+    <ol class="prose">
+      <li>Select a rough prompt in any file and run <strong>PromptPolish: Improve Prompt</strong>, or type it into the PromptPolish sidebar.</li>
+      <li>The extension swaps technical text for placeholders and sends the prompt to the provider you chose.</li>
+      <li>The rewrite streams into the panel as a preview. When it is complete, the extension checks its format and every placeholder before accepting it.</li>
+      <li>You see the result next to your original, with a list of what changed, a word diff, and warnings if a number or a "not" seems to have gone missing.</li>
+      <li>Edit it if you like, then copy it, replace your selection, or hand it to a terminal. PromptPolish never submits a prompt for you.</li>
+    </ol>
+    <p class="prose">Read about the three <a href="modes.html">modes</a>, or how your text is handled on the <a href="privacy.html">privacy page</a>.</p>
+  </div>
+</section>

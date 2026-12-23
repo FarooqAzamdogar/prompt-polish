@@ -1,0 +1,37 @@
+<!--meta {"title": "Prompt rewriting examples: code, errors, Roman Urdu, Spanish | PromptPolish", "description": "Real before-and-after prompt rewrites from PromptPolish, covering code blocks, exact error messages, file paths, Roman Urdu, Spanish and long requests.", "scripts": ["assets/examples.js", "assets/demo.js"]} -->
+<section>
+  <div class="wrap">
+    <h1>Examples</h1>
+    <p class="lede">Messy prompts and what PromptPolish made of them. Pick one, and turn on the word diff to see exactly what changed.</p>
+  </div>
+</section>
+
+<section aria-labelledby="demo-title">
+  <div class="wrap" id="demo">
+    <h2 id="demo-title">Try the examples</h2>
+    <div class="demo-tabs" role="group" aria-label="Choose an example"></div>
+    <div class="demo-panes">
+      <div>
+        <p class="pane-label">Your prompt</p>
+        <div class="prompt" id="demo-before"></div>
+      </div>
+      <div>
+        <p class="pane-label">Improved · <span id="demo-mode"></span> mode</p>
+        <div class="prompt" id="demo-after" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="demo-meta">
+      <button type="button" id="demo-diff" aria-pressed="false">Show word diff</button>
+      <ul id="demo-changes" aria-label="What changed"></ul>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="source-title">
+  <div class="wrap">
+    <h2 id="source-title">Where these come from</h2>
+    <p class="prose">The prompts are synthetic. They were written for PromptPolish's evaluation corpus, which has 30 cases covering short and long requests, code, SQL, stack traces, regular expressions, paths, identifiers, URLs, exact error strings, numbers and versions, Roman Urdu, Urdu, Spanish, French, ambiguity, contradictions, negation, repeated file names, escaped JSON and instruction-like text.</p>
+    <p class="prose">The rewrites are real model output. On 22 December 2026 a Claude Opus model was given PromptPolish's exact instructions and each prompt, once, and every reply was passed through the same validation the extension uses. All 30 were accepted with their technical text intact.</p>
+    <p class="note">That run used a test harness, not a production API key, so it shows how the instructions behave but is not a measurement of the shipped product. Results with your provider and model will differ, and one of the 30 rewrites did lose a detail (the Roman Urdu example drops "kaam nahi kar raha", which the extension flagged with a warning). Read every rewrite before you send it.</p>
+  </div>
+</section>

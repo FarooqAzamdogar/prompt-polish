@@ -1,0 +1,40 @@
+<!--meta {"title": "FAQ: cost, Cursor support, models and limits | PromptPolish", "description": "Answers about PromptPolish: what it costs, whether it works in Cursor, which models it uses, why a rewrite was rejected, and what it has been tested on."} -->
+<section>
+  <div class="wrap">
+    <h1>Questions</h1>
+  </div>
+</section>
+
+<section>
+  <div class="wrap prose">
+    <h2>Is it free?</h2>
+    <p>The extension is free and MIT licensed. The default built-in engine runs on your computer and costs nothing. If you switch to an LLM provider, you pay that provider for usage with your own API key or editor subscription. PromptPolish adds no charge.</p>
+
+    <h2>Does it work in Cursor?</h2>
+    <p>It is built to. The panel, the command, the shortcut and the Anthropic and OpenAI providers use only long-standing editor APIs. But it has not yet been installed and run in Cursor, so that is not a tested claim. Two optional features are expected to be missing there: the editor's built-in models, which Cursor has not offered to extensions, and the chat tool.</p>
+
+    <h2>What has it been tested on?</h2>
+    <p>VS Code 1.151.1 on Windows 11: 1,151 unit tests and 34 tests inside a real extension host pass, and the packaged file installs into a clean profile. It has not been tested on macOS or Linux, in Cursor, or against a live Anthropic or OpenAI account.</p>
+
+    <h2>Which models does it use?</h2>
+    <p>Whichever you configure. The Anthropic default is <code>claude-opus-5-5</code>. Set the OpenAI model yourself to one your account offers that supports structured output. With the editor provider it uses the first model your editor returns, or the family you name in settings.</p>
+
+    <h2>Will it change my code or file names?</h2>
+    <p>Detected code blocks, inline code, URLs, paths, file names, identifiers and quoted errors are locked with placeholders and checked after the rewrite. If the model alters one, the whole rewrite is rejected. Text the detector does not recognise, such as an unquoted error message, relies on the model following instructions, so check it.</p>
+
+    <h2>Why was my rewrite rejected?</h2>
+    <p>Either the model's reply was not in the required format, or it dropped, changed or repeated a piece of protected text. PromptPolish prefers no rewrite to a corrupted one. Your prompt is untouched; choose Try again.</p>
+
+    <h2>Does it add things I did not ask for?</h2>
+    <p>It is instructed not to, and in Improve mode it raises a question instead of guessing. It is still a language model. The panel flags new technical-looking text, changed numbers and possibly dropped negations, and shows a word diff, so you can check before sending.</p>
+
+    <h2>Does it send my prompt to the agent for me?</h2>
+    <p>No. You copy it, replace your selection, or have it typed into a terminal you pick. It never presses Enter.</p>
+
+    <h2>Where did <code>@polish</code> go?</h2>
+    <p>An earlier plan had a chat participant called <code>@polish</code>. Microsoft has deprecated chat participants in VS Code, so PromptPolish provides a chat tool, <code>#polishPrompt</code>, instead.</p>
+
+    <h2>Can I add another provider?</h2>
+    <p>Yes, in the source. Providers sit behind one small interface with a single streaming method. See the project README.</p>
+  </div>
+</section>

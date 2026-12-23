@@ -1,0 +1,99 @@
+<!--meta {"title": "Install PromptPolish in VS Code or Cursor | Get started", "description": "Install the PromptPolish extension from a VSIX file, add an Anthropic or OpenAI API key, and improve your first prompt for Claude Code, Codex or Copilot Chat."} -->
+<section>
+  <div class="wrap">
+    <h1>Get started</h1>
+    <p class="lede">Install the extension and improve your first prompt. No API key or account is needed. It takes a few minutes.</p>
+    <p class="note">PromptPolish 0.1.0 is not on a marketplace yet. It has been tested on VS Code 1.151.1 on Windows. It has not yet been tested in Cursor.</p>
+  </div>
+</section>
+
+<section aria-labelledby="install-title">
+  <div class="wrap">
+    <h2 id="install-title">1. Install</h2>
+    <p class="prose">You need VS Code 1.100 or later, or an editor built on it, and the file <code>promptpolish-0.1.0.vsix</code>.</p>
+    <ol class="prose">
+      <li>Open the Command Palette: <code>Ctrl+Shift+P</code>, or <code>Cmd+Shift+P</code> on macOS.</li>
+      <li>Run <strong>Extensions: Install from VSIX...</strong> and choose the file.</li>
+    </ol>
+    <p class="prose">In VS Code you can also install from a terminal:</p>
+    <pre><code>code --install-extension promptpolish-0.1.0.vsix</code></pre>
+  </div>
+</section>
+
+<section aria-labelledby="provider-title">
+  <div class="wrap">
+    <h2 id="provider-title">2. Optional: choose an LLM provider</h2>
+    <p class="prose">Out of the box PromptPolish uses its built-in engine: a spelling corrector and sentence rules that run on your computer, with no key and nothing sent anywhere. It corrects English and groups your sentences, but it does not understand or reword them. If you want a model to do the rewriting, set <code>promptPolish.provider</code> to one of these:</p>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th scope="col">Provider</th><th scope="col">You need</th><th scope="col">Set it up</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Anthropic</td><td>An API key from the Claude Console</td><td>Run <strong>PromptPolish: Set or Replace API Key</strong> and choose Anthropic</td></tr>
+          <tr><td>OpenAI</td><td>An API key from the OpenAI platform</td><td>Run <strong>PromptPolish: Set or Replace API Key</strong> and choose OpenAI</td></tr>
+          <tr><td>Editor models</td><td>An editor that offers models to extensions, such as VS Code with GitHub Copilot</td><td>Set <code>promptPolish.provider</code> to <code>vscode-lm</code> and allow access when asked</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="prose">Your key is stored in the editor's secret storage, not in settings. Your provider charges you for each rewrite at its normal rates. PromptPolish adds nothing on top.</p>
+    <p class="prose">For OpenAI, check that <code>promptPolish.openai.model</code> names a model your account can use and that supports structured output.</p>
+  </div>
+</section>
+
+<section aria-labelledby="use-title">
+  <div class="wrap">
+    <h2 id="use-title">3. Improve a prompt</h2>
+    <h3>From a selection</h3>
+    <p class="prose">Select the rough prompt in any file and press <code>Ctrl+Alt+P</code> (<code>Cmd+Alt+P</code> on macOS), or run <strong>PromptPolish: Improve Prompt</strong>. Only the selected text is sent.</p>
+    <h3>From the sidebar</h3>
+    <p class="prose">Type or paste into <strong>Your prompt</strong> and choose <strong>Improve prompt</strong>, or press <code>Ctrl+Enter</code>.</p>
+    <h3>Then</h3>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th scope="col">Action</th><th scope="col">What happens</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Copy</td><td>The improved prompt goes to your clipboard.</td></tr>
+          <tr><td>Replace selection</td><td>Your selected text is replaced in one edit that Undo reverses. If that text changed in the meantime, nothing is replaced.</td></tr>
+          <tr><td>Send to terminal</td><td>You pick the terminal and confirm. A one-line prompt is typed without pressing Enter. A longer one is copied for you to paste.</td></tr>
+          <tr><td>Open comparison</td><td>Original and improved open side by side in the editor's diff view.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="agents-title">
+  <div class="wrap">
+    <h2 id="agents-title">Using it with your agent</h2>
+    <h3>Claude Code or Codex in the terminal</h3>
+    <p class="prose">Start the agent in the integrated terminal so it is waiting for input. Improve your prompt, then choose <strong>Send to terminal</strong> and pick that terminal. For a multi-line prompt, PromptPolish copies it and brings the terminal forward; paste it yourself. You press Enter when you are ready.</p>
+    <p class="prose">PromptPolish cannot see what is running in a terminal. If you pick a plain shell, a one-line prompt lands on the command line, unsubmitted.</p>
+    <h3>Copilot Chat, Cursor chat and others</h3>
+    <p class="prose">Use <strong>Copy</strong> and paste into the chat box. In VS Code's chat you can also ask the agent to polish a prompt with the <code>#polishPrompt</code> tool; the editor asks you to confirm before it runs.</p>
+  </div>
+</section>
+
+<section aria-labelledby="trouble-title">
+  <div class="wrap">
+    <h2 id="trouble-title">If something goes wrong</h2>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th scope="col">Message</th><th scope="col">What to do</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>No API key is set</td><td>Use the button in the message to add one.</td></tr>
+          <tr><td>The provider rejected the API key</td><td>Set the key again. Check it has not been revoked.</td></tr>
+          <tr><td>Rate limit reached</td><td>Wait a moment and choose Try again.</td></tr>
+          <tr><td>Could not reach the provider</td><td>Check your connection or proxy, then try again.</td></tr>
+          <tr><td>The model is not recognized</td><td>Fix the model ID in settings.</td></tr>
+          <tr><td>The rewrite was rejected</td><td>The model changed protected text or replied in the wrong format. Try again.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="prose">In every case your prompt stays in the panel, and so does the last result that was accepted.</p>
+  </div>
+</section>
