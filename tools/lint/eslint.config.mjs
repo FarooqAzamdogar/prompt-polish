@@ -14,7 +14,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 export default tseslint.config(
   {
-    ignores: ['node_modules/**', 'tools/lint/node_modules/**', 'dist/**', 'out/**', '.vscode-test/**', 'website/dist/**'],
+    ignores: ['node_modules/**', 'tools/lint/node_modules/**', 'tools/mcp-check/node_modules/**', 'dist/**', 'out/**', '.vscode-test/**', 'website/dist/**'],
   },
   js.configs.recommended,
   {
@@ -54,6 +54,23 @@ export default tseslint.config(
       // Fakes rethrow whatever failure the test handed them, typed unknown.
       '@typescript-eslint/only-throw-error': 'off',
     },
+  },
+  {
+    // The website has its own tsconfig: its scripts need the DOM types and the extension's must not have them.
+    files: ['website/**/*.ts'],
+    languageOptions: {
+      parserOptions: { project: resolve(root, 'website/tsconfig.json'), tsconfigRootDir: root },
+    },
+  },
+  {
+    // Scripts that run in the visitor's browser.
+    files: ['website/src/**/*.ts'],
+    languageOptions: { globals: { ...globals.browser } },
+  },
+  {
+    // The site build is a command-line tool: printing is its job.
+    files: ['website/build.ts'],
+    rules: { 'no-console': 'off' },
   },
   {
     // Webview and website scripts run in a browser.

@@ -1,4 +1,4 @@
-<!--meta {"title": "Privacy and security | PromptPolish", "description": "What PromptPolish sends, where it goes and what it stores: only the prompt you submit, only to the provider you chose, with no telemetry and no server."} -->
+<!--meta {"title":"Offline prompt improver, no telemetry | PromptPolish privacy","description":"PromptPolish works offline by default: its built-in engine sends nothing. No telemetry, no account, no server. See what is sent if you choose an LLM provider."} -->
 <section>
   <div class="wrap">
     <h1>Privacy and security</h1>
@@ -9,6 +9,7 @@
 <section aria-labelledby="flow-title">
   <div class="wrap">
     <h2 id="flow-title">Where your prompt goes</h2>
+    <p class="prose">With the default built-in engine, nowhere: the prompt is corrected on your computer and no request is made. The steps below apply only when you choose an LLM provider.</p>
     <ol class="prose">
       <li>You select or type a prompt and ask for a rewrite.</li>
       <li>The extension, running inside your editor, sends that prompt and its rewriting instructions straight to your provider: the Anthropic API, the OpenAI API, or your editor's Language Model API.</li>
@@ -27,7 +28,7 @@
       <li>It does not capture keystrokes or read terminal output.</li>
       <li>It does not run anything the model writes, and it never submits a prompt to an agent for you.</li>
       <li>It does not switch to another provider or model when a request fails.</li>
-      <li>It does not write your prompts to disk.</li>
+      <li>It does not write your prompts to disk, unless you press <strong>Save</strong> to keep one.</li>
     </ul>
   </div>
 </section>
@@ -44,6 +45,7 @@
           <tr><td>API keys</td><td>Your editor's secret storage. Never in settings or logs.</td></tr>
           <tr><td>Mode, provider and model choices</td><td>Editor settings.</td></tr>
           <tr><td>Prompts and results</td><td>In memory while the panel is open.</td></tr>
+          <tr><td>Prompts you save</td><td>Only when you press Save: plain text in your editor's storage for this extension, on this computer. Not synced, not sent anywhere.</td></tr>
         </tbody>
       </table>
     </div>

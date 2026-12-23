@@ -1,22 +1,22 @@
-<!--meta {"title": "Install PromptPolish in VS Code or Cursor | Get started", "description": "Install the PromptPolish extension from a VSIX file, add an Anthropic or OpenAI API key, and improve your first prompt for Claude Code, Codex or Copilot Chat."} -->
+<!--meta {"title":"Install PromptPolish in VS Code or Cursor | Prompt improver","description":"Install the PromptPolish extension from a VSIX file and improve your first prompt for Claude Code, Codex or GitHub Copilot Chat. No API key or account needed."} -->
 <section>
   <div class="wrap">
-    <h1>Get started</h1>
+    <h1>Get started with PromptPolish</h1>
     <p class="lede">Install the extension and improve your first prompt. No API key or account is needed. It takes a few minutes.</p>
-    <p class="note">PromptPolish 0.1.0 is not on a marketplace yet. It has been tested on VS Code 1.151.1 on Windows. It has not yet been tested in Cursor.</p>
+    <p class="note">PromptPolish 0.2.0 is not on a marketplace yet. It has been tested on VS Code 1.151.1 on Windows. It has not yet been tested in Cursor.</p>
   </div>
 </section>
 
 <section aria-labelledby="install-title">
   <div class="wrap">
     <h2 id="install-title">1. Install</h2>
-    <p class="prose">You need VS Code 1.100 or later, or an editor built on it, and the file <code>promptpolish-0.1.0.vsix</code>.</p>
+    <p class="prose">You need VS Code 1.100 or later, or an editor built on it, and the file <code>promptpolish-0.2.0.vsix</code>.</p>
     <ol class="prose">
       <li>Open the Command Palette: <code>Ctrl+Shift+P</code>, or <code>Cmd+Shift+P</code> on macOS.</li>
       <li>Run <strong>Extensions: Install from VSIX...</strong> and choose the file.</li>
     </ol>
     <p class="prose">In VS Code you can also install from a terminal:</p>
-    <pre><code>code --install-extension promptpolish-0.1.0.vsix</code></pre>
+    <pre><code>code --install-extension promptpolish-0.2.0.vsix</code></pre>
   </div>
 </section>
 
@@ -32,6 +32,7 @@
         <tbody>
           <tr><td>Anthropic</td><td>An API key from the Claude Console</td><td>Run <strong>PromptPolish: Set or Replace API Key</strong> and choose Anthropic</td></tr>
           <tr><td>OpenAI</td><td>An API key from the OpenAI platform</td><td>Run <strong>PromptPolish: Set or Replace API Key</strong> and choose OpenAI</td></tr>
+          <tr><td>Local model (Ollama, LM Studio)</td><td>A model server running on this computer. No API key</td><td>Set <code>promptPolish.openai.baseUrl</code> to its address, for example <code>http://localhost:11434/v1</code>, and <code>promptPolish.openai.model</code> to a model it has</td></tr>
           <tr><td>Editor models</td><td>An editor that offers models to extensions, such as VS Code with GitHub Copilot</td><td>Set <code>promptPolish.provider</code> to <code>vscode-lm</code> and allow access when asked</td></tr>
         </tbody>
       </table>
@@ -45,7 +46,7 @@
   <div class="wrap">
     <h2 id="use-title">3. Improve a prompt</h2>
     <h3>From a selection</h3>
-    <p class="prose">Select the rough prompt in any file and press <code>Ctrl+Alt+P</code> (<code>Cmd+Alt+P</code> on macOS), or run <strong>PromptPolish: Improve Prompt</strong>. Only the selected text is sent.</p>
+    <p class="prose">Select the rough prompt in any file and press <code>Ctrl+Alt+P</code> (<code>Cmd+Alt+P</code> on macOS), or run <strong>PromptPolish: Improve Prompt</strong>. Only the selected text is used; the rest of the file is not read.</p>
     <h3>From the sidebar</h3>
     <p class="prose">Type or paste into <strong>Your prompt</strong> and choose <strong>Improve prompt</strong>, or press <code>Ctrl+Enter</code>.</p>
     <h3>Then</h3>
@@ -73,6 +74,10 @@
     <p class="prose">PromptPolish cannot see what is running in a terminal. If you pick a plain shell, a one-line prompt lands on the command line, unsubmitted.</p>
     <h3>Copilot Chat, Cursor chat and others</h3>
     <p class="prose">Use <strong>Copy</strong> and paste into the chat box. In VS Code's chat you can also ask the agent to polish a prompt with the <code>#polishPrompt</code> tool; the editor asks you to confirm before it runs.</p>
+    <h3>As a tool the agent can call (MCP)</h3>
+    <p class="prose">The extension ships a Model Context Protocol server with two tools, <code>polish_prompt</code> and <code>check_prompt</code>. It always uses the built-in engine, so it needs no key and sends nothing. Run <strong>PromptPolish: Copy MCP Server Setup</strong>, choose Claude Code, Cursor or VS Code, and paste the result where that tool keeps its MCP servers. It needs Node.js on your PATH. The server passes a check against the official MCP client library; it has not yet been connected to those tools themselves.</p>
+    <h3>As a reusable command</h3>
+    <p class="prose"><strong>Export as file…</strong> writes a prompt as a Claude Code skill, a Copilot prompt file, a Codex skill, a Gemini CLI command or plain Markdown. You confirm the file before it is written.</p>
   </div>
 </section>
 
@@ -94,6 +99,7 @@
         </tbody>
       </table>
     </div>
-    <p class="prose">In every case your prompt stays in the panel, and so does the last result that was accepted.</p>
+    <p class="prose">Most of these messages can only appear with an LLM provider: the built-in engine needs no key and makes no request. In every case your prompt stays in the panel, and so does the last result that was accepted.</p>
+    <p class="prose">Next: see <a href="modes.html">what each rewriting mode changes</a>, or <a href="examples.html">browse before-and-after examples</a>.</p>
   </div>
 </section>

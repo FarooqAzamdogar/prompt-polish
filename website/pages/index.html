@@ -1,38 +1,37 @@
-<!--meta {"title": "PromptPolish: a prompt improver for VS Code and Cursor", "description": "PromptPolish rewrites rough prompts for AI coding agents into clear ones, without changing what you asked for. Code, paths and error messages stay exact.", "scripts": ["assets/examples.js", "assets/demo.js"]} -->
-<section>
+<!--meta {"title":"PromptPolish: prompt improver & enhancer for VS Code, Cursor","description":"Free, open-source prompt improver for VS Code and Cursor. Fix typos in AI prompts for Claude Code, Codex and GitHub Copilot Chat. Works offline, no API key.","scripts":["assets/demo.js"],"structuredData":"software"} -->
+<section class="hero">
   <div class="wrap">
     <h1>Send your coding agent the prompt you meant to write</h1>
-    <p class="lede">PromptPolish is an editor extension that rewrites a rough, typo-ridden prompt into a clear one. It fixes the language and organizes the request. It does not add requirements, and it keeps your code, file paths and error messages character for character.</p>
-    <p><a href="get-started.html">Install and set up</a> · <a href="examples.html">See more examples</a></p>
+    <p class="lede">PromptPolish is a free, open-source prompt improver for VS Code and Cursor. It fixes the typos and broken sentences in a rough AI prompt and organizes the request before you send it to Claude Code, Codex, GitHub Copilot Chat or Cursor. It works offline with no API key, it does not add requirements, and it keeps your code, file paths and error messages character for character.</p>
+    <p class="cta"><a class="button" href="get-started.html">Install PromptPolish</a> <a href="#how-title">See how it works</a> <a href="examples.html">Browse before-and-after examples</a></p>
+    <p class="status">Version <!--include version--> · MIT licence · tested on VS Code 1.151.1 on Windows · not yet tested in Cursor</p>
+    <!--include hero-->
+  </div>
+</section>
+
+<section aria-labelledby="how-title">
+  <div class="wrap">
+    <h2 id="how-title">How PromptPolish works</h2>
+    <p class="prose">Five steps take a prompt from rough to ready. The walk-through follows one prompt from the project's test set through the built-in engine, which is the default, uses no AI and sends nothing. Every word of the prompt and its rewrite comes from a result saved on 23 December 2026. The middle three steps happen in one go when you choose <strong>Improve prompt</strong>; they are drawn apart here so you can see each one.</p>
+    <!--include flow-->
+    <p class="prose">Read about the three <a href="modes.html">rewriting modes</a>, or see what is and is not sent on the <a href="privacy.html">privacy and security page</a>.</p>
   </div>
 </section>
 
 <section aria-labelledby="demo-title">
-  <div class="wrap" id="demo">
-    <h2 id="demo-title">Before and after</h2>
-    <div class="demo-tabs" role="group" aria-label="Choose an example"></div>
-    <div class="demo-panes">
-      <div>
-        <p class="pane-label">Your prompt</p>
-        <div class="prompt" id="demo-before"></div>
-      </div>
-      <div>
-        <p class="pane-label">Improved · <span id="demo-mode"></span> mode</p>
-        <div class="prompt" id="demo-after" aria-live="polite"></div>
-      </div>
-    </div>
-    <div class="demo-meta">
-      <button type="button" id="demo-diff" aria-pressed="false">Show word diff</button>
-      <ul id="demo-changes" aria-label="What changed"></ul>
-    </div>
-    <p class="provenance">These are saved results, not a live service. Each one is the actual output of a Claude Opus model given PromptPolish's instructions on 22 December 2026, accepted by the extension's validation. They were produced in a test harness, not through a production API key. Nothing you do on this page is sent anywhere.</p>
+  <div class="wrap">
+    <h2 id="demo-title">Before and after: real prompts, real results</h2>
+    <p class="prose">Pick a prompt, then compare what the built-in engine returns with what a model returns when you choose an LLM provider. Turn on the word diff to see every change.</p>
+    <!--include demo-first-->
+    <p class="prose"><a href="examples.html">See all eight before-and-after examples</a></p>
   </div>
 </section>
 
-<section aria-labelledby="who-title">
+<section aria-labelledby="what-title">
   <div class="wrap">
-    <h2 id="who-title">Who it is for</h2>
-    <p class="prose">People who type prompts quickly into Claude Code, Codex, Copilot Chat or Cursor, and then watch the agent build the wrong thing because the prompt was ambiguous, half-finished or full of typos. PromptPolish sits between your first draft and the agent. You review the rewrite, edit it if you want, and send it yourself.</p>
+    <h2 id="what-title">A prompt enhancer that stays out of your way</h2>
+    <p class="prose">PromptPolish is for people who type prompts quickly into Claude Code, Codex, Copilot Chat or Cursor, and then watch the agent build the wrong thing because the prompt was ambiguous, half-finished or full of typos. It sits between your first draft and the agent. You review the rewrite, edit it if you want, and send it yourself.</p>
+    <p class="prose">You may know this kind of tool as a prompt improver, a prompt enhancer or a prompt optimizer. PromptPolish does the mechanical part of prompt engineering: clean spelling, whole sentences, and a goal, context, requirements and constraints that an agent can follow. The meaning stays yours.</p>
     <div class="grid">
       <div>
         <h3>Same request, clearer words</h3>
@@ -40,14 +39,14 @@
       </div>
       <div>
         <h3>Technical text stays exact</h3>
-        <p>Detected code, paths, URLs, identifiers and quoted errors are locked before the model sees the prompt, and checked afterwards. A rewrite that alters one is rejected.</p>
+        <p>Detected code, paths, URLs, identifiers and quoted errors are locked before the prompt is rewritten, and checked afterwards. A rewrite that alters one is rejected.</p>
       </div>
       <div>
         <h3>Your language</h3>
-        <p>The rewrite stays in the language and script you wrote in. Roman Urdu stays in Latin letters; Spanish stays Spanish.</p>
+        <p>The rewrite stays in the language and script you wrote in. Roman Urdu stays in Latin letters; Spanish stays Spanish. The built-in engine corrects English only and returns other languages word for word.</p>
       </div>
       <div>
-        <h3>Works with no key</h3>
+        <h3>Works offline, no API key</h3>
         <p>The built-in engine corrects and organizes English prompts on your computer, sending nothing. For a full rewrite, switch to your own Anthropic or OpenAI key, a local model, or your editor's models. No account, no telemetry, no server in between.</p>
       </div>
       <div>
@@ -56,22 +55,32 @@
       </div>
       <div>
         <h3>Your layout, your saved prompts</h3>
-        <p>Write the sections as plain labels, Markdown headings or XML tags. Save a prompt you reuse, with blanks such as {{file}} to fill in when you load it. Saved prompts stay on your computer.</p>
+        <p>Write the sections as plain labels, Markdown headings or XML tags. Save a prompt you reuse, with blanks such as {{file}} to fill in when you load it, pin the ones you use most, and back them up to a file. Saved prompts stay on your computer.</p>
+      </div>
+      <div>
+        <h3>Templates and standing instructions</h3>
+        <p>Start from labelled lines for a bug fix, a feature, a refactor, tests, a review, an explanation, a performance problem or a migration. Add instructions you choose, such as "make a plan first" or "no new dependencies", as ordinary sentences. Lines you leave empty are dropped.</p>
+      </div>
+      <div>
+        <h3>Context with one press</h3>
+        <p>Add the open file's path, the errors your editor shows for it, the code you selected, files you pick, or the Git branch and the names of changed files. Each is added only when you press its button, into the box where you can see it.</p>
+      </div>
+      <div>
+        <h3>Catches a mistyped file path</h3>
+        <p>PromptPolish never corrects a path, because an odd spelling may be the real name. When a project is open it checks that the paths you name exist, and suggests the real one when exactly one name is close.</p>
+      </div>
+      <div>
+        <h3>Reusable commands and an MCP server</h3>
+        <p>Export a prompt as a Claude Code skill, a Copilot prompt file, a Codex skill or a Gemini CLI command. An MCP server lets Claude Code, Cursor and other MCP clients call the built-in engine as a tool. These were written from each tool's documentation and have not yet been run in those tools.</p>
       </div>
     </div>
   </div>
 </section>
 
-<section aria-labelledby="how-title">
+<section aria-labelledby="start-title">
   <div class="wrap">
-    <h2 id="how-title">How it works</h2>
-    <ol class="prose">
-      <li>Select a rough prompt in any file and run <strong>PromptPolish: Improve Prompt</strong>, or type it into the PromptPolish sidebar.</li>
-      <li>The extension swaps technical text for placeholders and sends the prompt to the provider you chose.</li>
-      <li>The rewrite streams into the panel as a preview. When it is complete, the extension checks its format and every placeholder before accepting it.</li>
-      <li>You see the result next to your original, with a list of what changed, a word diff, and warnings if a number or a "not" seems to have gone missing.</li>
-      <li>Edit it if you like, then copy it, replace your selection, or hand it to a terminal. PromptPolish never submits a prompt for you.</li>
-    </ol>
-    <p class="prose">Read about the three <a href="modes.html">modes</a>, or how your text is handled on the <a href="privacy.html">privacy page</a>.</p>
+    <h2 id="start-title">Open source and free to try</h2>
+    <p class="prose">PromptPolish is MIT licensed, and the code, the tests and the 30 test prompts with their results are in the <a href="https://github.com/FarooqAzamdogar/prompt-polish">PromptPolish repository on GitHub</a>. It is version <!--include version--> and not on a marketplace yet: you install it from a file.</p>
+    <p class="cta"><a class="button" href="get-started.html">Install PromptPolish in VS Code or Cursor</a> <a href="faq.html">Read the questions and answers</a></p>
   </div>
 </section>

@@ -1,0 +1,106 @@
+// Builds the static PromptPolish site into website/dist.
+//
+//   npm run site
+//   SITE_URL=https://example.com npm run site   also writes canonical links, sitemap.xml and robots.txt
+//
+// Run it from the repository root (or pass the root as the first argument):
+// paths are resolved from there, not from where this script was bundled to.
+//
+// Pages live in website/pages as HTML fragments that start with a
+// <!--meta {...}--> comment. A fragment can pull in a generated block with
+// <!--include name-->. Those blocks are made from the saved evaluation
+// results, so the site only ever shows rewrites that the built-in engine or a
+// model actually produced. The browser scripts in website/src are TypeScript,
+// bundled here with esbuild.
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { build } from 'esbuild';
+import { buildDemoData, findRow, loadLockedText, loadResults } from './lib/data';
+import type { SiteInfo } from './lib/layout';
+import { layout, pageUrl, parseMeta } from './lib/layout';
+import { renderDemo, renderFlow, renderHero } from './lib/render';
+
+/** The short prompt in the hero, and the long one the walk-through follows. */
+const HERO_EXAMPLE = 'paths-identifiers';
+const FLOW_EXAMPLE = 'long-rambling';
+
+const root = resolve(process.argv[2] ?? process.cwd());
+const source = join(root, 'website');
+const dist = join(source, 'dist');
+if (!existsSync(join(source, 'pages'))) {
+  throw new Error(`No website/pages folder under ${root}. Run the build from the repository root.`);
+}
+
+function readVersion(): string {
+  const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as unknown;
+  if (typeof manifest !== 'object' || manifest === null || !('version' in manifest) || typeof manifest.version !== 'string') {
+    throw new Error('package.json has no version');
+  }
+  return manifest.version;
+}
+
+const site: SiteInfo = { url: (process.env.SITE_URL ?? '').replace(/\/$/, ''), version: readVersion() };
+
+const results = loadResults(root);
+const demoData = buildDemoData(results);
+const includes: Readonly<Record<string, () => string>> = {
+  hero: () => renderHero(findRow(results.builtin, HERO_EXAMPLE), loadLockedText(root, HERO_EXAMPLE)),
+  flow: () => renderFlow(findRow(results.builtin, FLOW_EXAMPLE), loadLockedText(root, FLOW_EXAMPLE)),
+  'demo-first': () => renderDemo(demoData, 1),
+  'demo-all': () => renderDemo(demoData, demoData.examples.length),
+  version: () => site.version,
+};
+
+function expandIncludes(file: string, html: string): string {
+  return html.replace(/<!--include ([\w-]+)-->/g, (_, name: string) => {
+    const render = includes[name];
+    if (!render) throw new Error(`${file}: unknown include "${name}"`);
+    return render();
+  });
+}
+
+rmSync(dist, { recursive: true, force: true });
+mkdirSync(join(dist, 'assets'), { recursive: true });
+cpSync(join(source, 'assets'), join(dist, 'assets'), { recursive: true });
+cpSync(join(root, 'media', 'icon.svg'), join(dist, 'assets', 'icon.svg'));
+
+// Browser scripts: TypeScript in, plain scripts out. The saved results are
+// inlined into the demo script, so the pages make no request for them.
+await build({
+  entryPoints: {
+    boot: join(source, 'src', 'boot.ts'),
+    site: join(source, 'src', 'site.ts'),
+    demo: join(source, 'src', 'demo.ts'),
+  },
+  outdir: join(dist, 'assets'),
+  bundle: true,
+  format: 'iife',
+  platform: 'browser',
+  target: 'es2020',
+  minify: true,
+  legalComments: 'none',
+  define: { __DEMO_DATA__: JSON.stringify(demoData) },
+  logLevel: 'warning',
+});
+
+const pages = readdirSync(join(source, 'pages')).filter((name) => name.endsWith('.html'));
+for (const file of pages) {
+  const fragment = readFileSync(join(source, 'pages', file), 'utf8');
+  const header = /^<!--meta\s+([\s\S]*?)-->/.exec(fragment);
+  if (!header) throw new Error(`${file} has no <!--meta {...}--> header`);
+  const body = expandIncludes(file, fragment.slice(header[0].length));
+  writeFileSync(join(dist, file), layout(file, parseMeta(file, header[1]), body, site));
+}
+
+if (site.url) {
+  const urls = pages.map((file) => `  <url><loc>${pageUrl(site, file)}</loc></url>`).join('\n');
+  writeFileSync(
+    join(dist, 'sitemap.xml'),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+  );
+  writeFileSync(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${site.url}/sitemap.xml\n`);
+}
+
+console.log(
+  `Built ${pages.length} pages into ${dist}${site.url ? ` for ${site.url}` : ' (no SITE_URL: canonical links, sitemap and robots.txt skipped)'}`,
+);

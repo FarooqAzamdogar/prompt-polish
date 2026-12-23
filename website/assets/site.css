@@ -7,6 +7,8 @@
   --accent: #a8400c;
   --add-bg: #dff3e3;
   --del-bg: #fbe3e1;
+  --lock-bg: #fdefc8;
+  --lock-line: #8a6410;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
@@ -23,11 +25,32 @@
     --accent: #f0a35e;
     --add-bg: #1d3a25;
     --del-bg: #472320;
+    --lock-bg: #3b2f0e;
+    --lock-line: #d9b45a;
   }
 }
 
 * {
   box-sizing: border-box;
+}
+
+/* An author rule such as display: flex would otherwise win over the hidden attribute. */
+[hidden] {
+  display: none !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+h2[id] {
+  scroll-margin-top: 1rem;
 }
 
 body {
@@ -218,12 +241,289 @@ th {
   font-weight: 600;
 }
 
+/* Calls to action */
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.25rem;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.5rem 1.1rem;
+  color: var(--bg);
+  background: var(--accent);
+  border-radius: 999px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button:hover {
+  text-decoration: underline;
+}
+
+.status {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Locked text: a border and a tint, so it does not rely on colour alone. */
+.lock {
+  padding: 0 0.2em;
+  background: var(--lock-bg);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--lock-line);
+}
+
+/* Hero example */
+.hero-demo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  max-width: 56rem;
+  margin: 1.75rem 0 0;
+}
+
+@media (max-width: 40rem) {
+  .hero-demo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.hero-demo figcaption {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+
+.hero-demo .prompt {
+  line-height: 1.7;
+}
+
+/* Walk-through */
+.flow {
+  margin-block: 1.5rem;
+}
+
+.flow-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.flow-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.flow-toggle {
+  min-width: 5.5rem;
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.flow-nav button[aria-current="step"] {
+  color: var(--bg);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.flow-progress {
+  height: 3px;
+  margin-bottom: 1.25rem;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: 2px;
+}
+
+.flow-progress-bar {
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.flow-steps {
+  display: grid;
+  gap: 2.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow-step {
+  display: grid;
+  grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
+  gap: 0.75rem 2rem;
+  align-items: start;
+}
+
+@media (max-width: 52rem) {
+  .flow-step {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.flow-text h3 {
+  margin-top: 0;
+}
+
+.flow-num {
+  color: var(--accent);
+}
+
+.flow-text p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.flow-visual {
+  margin: 0;
+}
+
+.flow-visual figcaption {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.panel-mock {
+  padding: 0.9rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.flow-box {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+/* Step 2: everything but the locked text steps back. */
+.flow-locked {
+  color: var(--muted);
+}
+
+.flow-locked .lock {
+  color: var(--ink);
+}
+
+.flow-locked .lock::after {
+  margin-left: 0.5em;
+  content: "locked";
+  font-size: 0.7em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A change of capital letter or punctuation only: marked more quietly than a changed word. */
+ins.minor {
+  background: none;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1px;
+}
+
+.flow-line {
+  display: block;
+}
+
+.flow-line.is-label {
+  font-weight: 700;
+}
+
+.flow-line.has-gap {
+  margin-top: 0.6rem;
+}
+
+.flow-report,
+.flow-changes {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.flow-changes {
+  margin-bottom: 0.9rem;
+  font-size: 0.9rem;
+}
+
+.flow-badge {
+  margin: 0 0 0.9rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Pictures of the panel's buttons. They are not controls, so they do not look like this page's buttons. */
+.flow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow-actions li {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  font-size: 0.9rem;
+}
+
+/* With the script: one step at a time. The steps share one grid cell, so the
+   tallest sets the height and the page does not jump between steps. */
+.flow.is-enhanced .flow-steps {
+  gap: 0;
+}
+
+.flow.is-enhanced .flow-step {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.flow.is-enhanced .flow-step.is-active {
+  visibility: visible;
+  opacity: 1;
+}
+
 /* Demo */
-.demo-tabs {
+.demo-tabs,
+.demo-engines {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
   margin-bottom: 1rem;
+}
+
+.demo-item + .demo-item {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.demo-item h3 {
+  margin-top: 0;
+}
+
+.changes {
+  margin: 0 0 0.75rem;
+  padding-left: 1.1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.demo-panes .prompt + .pane-label {
+  margin-top: 0.75rem;
 }
 
 button {
@@ -260,15 +560,14 @@ button[aria-pressed="true"] {
 .demo-meta {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.25rem;
+  align-items: flex-start;
+  gap: 0.75rem 1.5rem;
   margin-top: 1rem;
   color: var(--muted);
 }
 
 .demo-meta ul {
   margin: 0;
-  padding-left: 1.1rem;
 }
 
 .provenance {
@@ -289,6 +588,11 @@ del {
   text-decoration: line-through;
 }
 
+/* A replaced word and its replacement sit side by side: keep them apart. */
+del + ins {
+  margin-left: 0.3em;
+}
+
 .site-footer {
   margin-top: 2rem;
   border-top: 1px solid var(--line);
@@ -304,10 +608,229 @@ del {
   margin: 0.2rem 0;
 }
 
+
+/* ------------------------------------------------------------------------
+   Motion. Everything above is the finished, still page. The rules below only
+   apply when the visitor has not asked for reduced motion, and every
+   animation ends in the still state above, so nothing depends on it running.
+   ------------------------------------------------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  a,
+  button {
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  /* Sections arriving as you scroll (website/src/reveal.ts). */
+  .reveal {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  .reveal.is-in {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    transition-delay: calc(var(--i, 0) * 70ms);
+  }
+
+  /* Hero (website/src/hero.ts). Until the script takes over, the example is
+     held back so it does not flash its final state; if the script never
+     arrives, it appears by itself. */
+  .js .hero-demo:not(.is-live) {
+    animation: appear 0.01s linear 2.5s both;
+  }
+
+  .hero-typed {
+    margin-right: -2px;
+    border-right: 2px solid transparent;
+  }
+
+  .is-typing .hero-typed {
+    border-right-color: var(--accent);
+  }
+
+  .hero-rest {
+    opacity: 0;
+  }
+
+  .hero-demo.is-live .hero-result {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  .hero-demo.is-live.is-done .hero-result {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.45s ease, transform 0.45s ease;
+  }
+
+  .hero-demo.is-live .hero-after ins,
+  .hero-demo.is-live .hero-after .lock {
+    background-color: transparent;
+    box-shadow: 0 0 0 1px transparent;
+  }
+
+  .hero-demo.is-live.is-done .hero-after .lock {
+    background-color: var(--lock-bg);
+    box-shadow: 0 0 0 1px var(--lock-line);
+    transition: background-color 0.4s ease 0.45s, box-shadow 0.4s ease 0.45s;
+  }
+
+  .hero-demo.is-live.is-done .hero-after ins {
+    background-color: var(--add-bg);
+    transition: background-color 0.4s ease 0.9s;
+  }
+
+  /* Walk-through (website/src/flow.ts). */
+  .flow.is-enhanced .flow-step {
+    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+  }
+
+  .flow.is-enhanced .flow-step.is-active {
+    transition: opacity 0.3s ease;
+  }
+
+  /* How long each step stays up while the walk-through advances by itself. */
+  .flow[data-step="1"] { --dwell: 7s; }
+  .flow[data-step="2"] { --dwell: 5s; }
+  .flow[data-step="3"] { --dwell: 7.5s; }
+  .flow[data-step="4"] { --dwell: 7.5s; }
+  .flow[data-step="5"] { --dwell: 7.5s; }
+
+  .flow.is-auto.is-animating .flow-progress-bar {
+    animation: flow-progress var(--dwell, 7s) linear both;
+  }
+
+  /* 1. The prompt arrives word by word. */
+  .flow.is-animating .is-active .flow-typed .st {
+    animation: appear 0.1s ease-out both;
+    animation-delay: calc(0.3s + var(--i, 0) * 34ms);
+  }
+
+  /* 2. The locked text lights up. */
+  .flow.is-animating .is-active .flow-locked .st {
+    animation: lock-in 0.9s ease-out 0.5s both;
+  }
+
+  /* 3. Each wrong word is struck through and its correction appears. */
+  .flow.is-animating .is-active .flow-fixed .st > del {
+    animation: strike-in 0.3s ease-out both;
+    animation-delay: calc(0.4s + var(--i, 0) * 120ms);
+  }
+
+  .flow.is-animating .is-active .flow-fixed .st > ins,
+  .flow.is-animating .is-active .flow-fixed ins.st {
+    animation: appear 0.3s ease-out both;
+    animation-delay: calc(0.6s + var(--i, 0) * 120ms);
+  }
+
+  /* 4. Labels and sentences slide into place, top to bottom. */
+  .flow.is-animating .is-active .flow-grouped .st {
+    animation: slide-in 0.45s ease-out both;
+    animation-delay: calc(0.3s + var(--i, 0) * 330ms);
+  }
+
+  /* 5. The review panel fills in, ending with the three choices. */
+  .flow.is-animating .is-active .flow-review .st {
+    animation: rise-in 0.4s ease-out both;
+    animation-delay: calc(0.3s + var(--i, 0) * 280ms);
+  }
+
+  /* Out of view, everything waits. */
+  .flow.is-offscreen .flow-progress-bar,
+  .flow.is-offscreen .st,
+  .flow.is-offscreen .st > * {
+    animation-play-state: paused;
+  }
+
+  /* Demo (website/src/demo-view.ts): a short fade when a result is swapped. */
+  .is-swapping {
+    animation: rise-in 0.28s ease-out both;
+  }
+
+  .is-swapping.is-diff ins,
+  .is-swapping.is-diff del {
+    animation: mark-in 0.5s ease-out 0.15s both;
+  }
+}
+
+/* While the pointer rests on a step, the walk-through does not move on. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .flow:has(.flow-steps:hover) .flow-progress-bar {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes lock-in {
+  0% { background-color: transparent; box-shadow: 0 0 0 1px transparent; }
+  50% { box-shadow: 0 0 0 4px var(--lock-line); }
+}
+
+@keyframes strike-in {
+  from { background-color: transparent; text-decoration-color: transparent; }
+}
+
+@keyframes mark-in {
+  from { background-color: transparent; }
+}
+
+@keyframes flow-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Reduced motion: no animation, no transition, and every piece in its final state. */
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
     animation: none !important;
     scroll-behavior: auto !important;
+  }
+
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+@media print {
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .flow-controls,
+  .flow-progress {
+    display: none !important;
+  }
+
+  /* On paper, all five steps, one under the other. */
+  .flow.is-enhanced .flow-steps {
+    gap: 2.25rem;
+  }
+
+  .flow.is-enhanced .flow-step {
+    grid-area: auto;
+    visibility: visible;
+    opacity: 1;
   }
 }
