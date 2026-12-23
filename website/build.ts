@@ -9,13 +9,17 @@
 // Pages live in website/pages as HTML fragments that start with a
 // <!--meta {...}--> comment. A fragment can pull in a generated block with
 // <!--include name-->. Those blocks are made from the saved evaluation
-// results, so the site only ever shows rewrites that the built-in engine or a
-// model actually produced. The browser scripts in website/src are TypeScript,
-// bundled here with esbuild.
+// results, or by running the built-in engine from src/ right here, so the site
+// only ever shows text that the engine or a model actually produced. The
+// browser scripts in website/src are TypeScript, bundled here with esbuild.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { build } from 'esbuild';
 import { buildDemoData, findRow, loadLockedText, loadResults } from './lib/data';
+import { buildLabData, loadEngine, polish } from './lib/engine';
+import { buildFilm, filmMatches, renderFilm } from './lib/film';
+import type { StageName } from './lib/lab';
+import { renderStage } from './lib/lab';
 import type { SiteInfo } from './lib/layout';
 import { layout, pageUrl, parseMeta } from './lib/layout';
 import { renderDemo, renderFlow, renderHero } from './lib/render';
@@ -43,11 +47,33 @@ const site: SiteInfo = { url: (process.env.SITE_URL ?? '').replace(/\/$/, ''), v
 
 const results = loadResults(root);
 const demoData = buildDemoData(results);
+
+// The engine itself, run now, for the "how the engine works" pictures.
+const engine = loadEngine(root);
+const lab = await buildLabData(engine);
+const stageInclude = (name: StageName, flipped: boolean, heading: 2 | 3) => () => renderStage(name, lab, { flipped, heading });
+
+// The README's animated picture. It claims to show real engine output, so the
+// engine is run on the prompt in the picture and the two are compared.
+const film = buildFilm(readFileSync(join(root, 'docs', 'assets', 'demo.svg'), 'utf8'));
+const filmCheck = await polish(engine, film.prompt, 'improve');
+const filmVerified = film.mode === 'Improve mode' && filmMatches(film, filmCheck.text, filmCheck.changes);
+if (!filmVerified) {
+  console.warn('docs/assets/demo.svg no longer shows what the engine returns for its prompt. The site says so under the picture; redraw the picture to fix it.');
+}
+
 const includes: Readonly<Record<string, () => string>> = {
   hero: () => renderHero(findRow(results.builtin, HERO_EXAMPLE), loadLockedText(root, HERO_EXAMPLE)),
   flow: () => renderFlow(findRow(results.builtin, FLOW_EXAMPLE), loadLockedText(root, FLOW_EXAMPLE)),
   'demo-first': () => renderDemo(demoData, 1),
   'demo-all': () => renderDemo(demoData, demoData.examples.length),
+  film: () => renderFilm(film, filmVerified),
+  'lab-lock': stageInclude('lock', false, 2),
+  'lab-spelling': stageInclude('spelling', true, 2),
+  'lab-rules': stageInclude('rules', false, 2),
+  'lab-sort': stageInclude('sort', true, 2),
+  'lab-spelling-home': stageInclude('spelling', false, 3),
+  'word-count': () => lab.wordCount.toLocaleString('en-US'),
   version: () => site.version,
 };
 
@@ -63,6 +89,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(join(dist, 'assets'), { recursive: true });
 cpSync(join(source, 'assets'), join(dist, 'assets'), { recursive: true });
 cpSync(join(root, 'media', 'logo.svg'), join(dist, 'assets', 'logo.svg'));
+writeFileSync(join(dist, 'assets', 'film.css'), film.css);
 
 // Browser scripts: TypeScript in, plain scripts out. The saved results are
 // inlined into the demo script, so the pages make no request for them.
@@ -71,6 +98,7 @@ await build({
     boot: join(source, 'src', 'boot.ts'),
     site: join(source, 'src', 'site.ts'),
     demo: join(source, 'src', 'demo.ts'),
+    story: join(source, 'src', 'story.ts'),
   },
   outdir: join(dist, 'assets'),
   bundle: true,

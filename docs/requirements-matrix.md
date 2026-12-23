@@ -190,3 +190,14 @@ A test agent ran 516 realistic prompts, about 1,420 single words and 22 timing i
 | Logo | PASS (rendered) | `media/logo.svg`, with PNG versions drawn by Chrome. Looked at on light and dark backgrounds at 160, 64, 32 and 16 pixels, in the site header and in the link-preview picture. Not seen in the editor's extension list |
 | Lighthouse, Firefox, Safari, a phone | NOT RUN | |
 
+## New look, engine animations and new logo (24 December 2026, later)
+
+| Item | Status | Evidence |
+|---|---|---|
+| Website restyled after netlify.com, at the owner's request | PASS (built, seen in Chrome) | Seven pages. Fonts are the open-source Figtree, Instrument Sans and Martian Mono, served from the site itself with their licences; the policy header gained only `font-src 'self'`. No logo, picture, icon or wording of Netlify's is used |
+| "Watch it work" player | PASS | The README animation, read from `docs/assets/demo.svg` at build and placed in the page with Play, Pause and Replay. The build runs the engine on the prompt in the picture and compares; the caption says it is an animation, not a screen recording |
+| Four engine stages animated from real output | PASS | New page `how-it-works.html`. Fed at build time by `protect`, `Speller.explain`, `fixGrammar`, `tagSentences` and `rewritePrompt`; the build fails if the engine stops agreeing with what a picture shows |
+| Live site | PASS | Preview checked on Netlify first: 7 pages, 3 fonts, styles and scripts answer 200, no console or policy errors in headless Chrome on two pages. Then published |
+| Site build from a fresh clone on Linux | NOT RUN since the redesign | Imports were checked for file-name case by script only |
+| Other browsers, a real phone, watching the motion in real time | NOT RUN | Chrome on Windows, still frames |
+| Logo, second design | PASS (rendered) | The first logo was rejected by the owner as generic. The new one is flat: a white letter P with a prompt chevron cut out, on a plain orange tile. Six directions were compared at 128, 64, 32 and 16 pixels on light and dark; the sheet is `out/logo-options.png` (not in the repository) |

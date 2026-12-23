@@ -1,0 +1,58 @@
+<!--meta {"title":"How the PromptPolish prompt improver works, stage by stage","description":"See how PromptPolish improves an AI prompt without AI: code and paths are locked, spelling is weighed, wrong words are caught by fixed rules, sentences are sorted.","scripts":["assets/story.js"],"styles":["assets/film.css"]} -->
+<section>
+  <div class="wrap">
+    <p class="eyebrow">How it works</p>
+    <h1>How the built-in engine improves a prompt</h1>
+    <p class="lede">PromptPolish's default engine is a spelling corrector and a set of fixed rules that run on your computer. It is not AI and it does not understand your prompt. It does four things, and this page shows each one with what the engine really returned when the page was built.</p>
+    <p class="cta"><a class="button" href="get-started.html">Install PromptPolish</a> <a class="button is-outline" href="examples.html">See before-and-after examples</a></p>
+  </div>
+</section>
+
+<section aria-labelledby="watch-title">
+  <div class="wrap">
+    <p class="eyebrow">The whole thing in one picture</p>
+    <h2 id="watch-title">Watch a prompt go through</h2>
+    <p class="prose">One prompt, start to finish. The four stages below take it apart.</p>
+    <!--include film-->
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <!--include lab-lock-->
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <!--include lab-spelling-->
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <!--include lab-rules-->
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <!--include lab-sort-->
+  </div>
+</section>
+
+<section aria-labelledby="limits-title">
+  <div class="wrap">
+    <p class="eyebrow">Know the limits</p>
+    <h2 id="limits-title">What rules cannot do</h2>
+    <p class="prose">Because the engine follows rules and does not understand the text, there are things it will not do for you:</p>
+    <ul class="ruled prose">
+      <li>Notice a wrong word outside its fixed patterns. "Your code is their" stays as typed.</li>
+      <li>Repair a sentence that does not make sense, or split a long sentence that has no punctuation.</li>
+      <li>Ask about something ambiguous, or reword anything.</li>
+      <li>Correct languages other than English. Roman Urdu, Urdu, Spanish, French, German and Portuguese text is detected and returned word for word.</li>
+    </ul>
+    <p class="prose">For those you can switch to an LLM provider: your own Anthropic or OpenAI key, a model running on your computer, or the models built into your editor. The <a href="modes.html">rewriting modes page</a> describes what a model does in each mode, and the <a href="privacy.html">privacy and security page</a> says exactly what is sent when you choose one.</p>
+    <p class="note">Where the pictures come from: the site build runs the engine's own functions on the prompts and words shown here and draws what they return. Nothing on this page was typed in by hand as a result, and nothing you do here is sent anywhere. The engine is open source: read it in the <a href="https://github.com/FarooqAzamdogar/prompt-polish">PromptPolish repository on GitHub</a>, under <code>src/offline</code>.</p>
+  </div>
+</section>

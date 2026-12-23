@@ -65,13 +65,17 @@ export function renderHero(row: EvalRow, locked: readonly string[]): string {
     .join(' ');
   assertAllLocked(after, row.improvedPrompt, locked, 'Hero example');
   return `<figure class="hero-demo" id="hero-demo">
-      <div class="hero-box">
-        <p class="pane-label">You type</p>
-        <p class="prompt hero-before">${escapeHtml(row.original)}</p>
-      </div>
-      <div class="hero-box hero-result">
-        <p class="pane-label">PromptPolish returns · ${escapeHtml(modeLabel(row.mode))} mode</p>
-        <p class="prompt hero-after">${after}</p>
+      <div class="frame is-sun">
+        <div class="hero-panes">
+          <div class="hero-box frame-card">
+            <p class="pane-label">You type</p>
+            <p class="prompt hero-before">${escapeHtml(row.original)}</p>
+          </div>
+          <div class="hero-box hero-result frame-card">
+            <p class="pane-label">PromptPolish returns · ${escapeHtml(modeLabel(row.mode))} mode</p>
+            <p class="prompt hero-after">${after}</p>
+          </div>
+        </div>
       </div>
       <figcaption class="provenance">A saved result of the built-in engine, which uses no AI and sends nothing. <span class="lock">Highlighted</span> text was locked and kept character for character: the misspelled-looking path and function name are left alone, because they may be the real names in your project. <ins>Underlined</ins> words were corrected.</figcaption>
     </figure>`;
@@ -79,6 +83,9 @@ export function renderHero(row: EvalRow, locked: readonly string[]): string {
 
 // ---------------------------------------------------------------------------
 // Walk-through: one long prompt followed through the five stages.
+
+/** The colour of the frame around each step's picture, in turn. */
+const FLOW_FRAMES = ['is-sun', 'is-dusk', 'is-sea', 'is-mint', 'is-sun'] as const;
 
 interface FlowStep {
   short: string;
@@ -208,9 +215,11 @@ export function renderFlow(row: EvalRow, locked: readonly string[]): string {
           <p>${step.text}</p>
         </div>
         <figure class="flow-visual">
-          <div class="panel-mock">
-            <p class="pane-label">${step.label}</p>
-            ${step.visual}
+          <div class="frame ${FLOW_FRAMES[index % FLOW_FRAMES.length]}">
+            <div class="panel-mock frame-card">
+              <p class="pane-label">${step.label}</p>
+              ${step.visual}
+            </div>
           </div>
           <figcaption>${step.caption}</figcaption>
         </figure>
@@ -220,7 +229,7 @@ export function renderFlow(row: EvalRow, locked: readonly string[]): string {
 
   return `<div class="flow" id="flow">
       <div class="flow-controls" hidden>
-        <button type="button" class="flow-toggle">Play</button>
+        <button type="button" class="flow-toggle button-solid">Play</button>
         <div class="flow-nav" role="group" aria-label="Walk-through steps">
         ${nav}
         </div>

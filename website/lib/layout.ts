@@ -4,17 +4,25 @@ import { escapeHtml } from './render';
 
 export const REPOSITORY = 'https://github.com/FarooqAzamdogar/prompt-polish';
 
-/** Every page allows its own stylesheet, scripts and images, and nothing else. */
-const CONTENT_SECURITY_POLICY = "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'";
+/**
+ * Every page allows its own stylesheets, scripts, images and fonts, and
+ * nothing else. netlify.toml sends the same policy as a header; keep the two
+ * in step.
+ */
+const CONTENT_SECURITY_POLICY = "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'";
 
+/** The heading font, fetched early because the first thing on every page is a heading. */
+const HEADING_FONT = 'assets/fonts/figtree-latin-wght-normal.woff2';
+
+/** Links in the top bar. The logo leads home, and "Get started" is the button at the end. */
 const NAV: ReadonlyArray<readonly [file: string, label: string]> = [
-  ['index.html', 'Home'],
+  ['how-it-works.html', 'How it works'],
   ['modes.html', 'Modes'],
   ['examples.html', 'Examples'],
-  ['get-started.html', 'Get started'],
   ['privacy.html', 'Privacy'],
   ['faq.html', 'FAQ'],
 ];
+const START: readonly [file: string, label: string] = ['get-started.html', 'Get started'];
 
 export type StructuredData = 'software' | 'faq';
 
@@ -23,6 +31,8 @@ export interface PageMeta {
   description: string;
   /** Extra scripts for this page, as paths under the site root. */
   scripts: string[];
+  /** Extra stylesheets for this page, as paths under the site root. */
+  styles: string[];
   /** Which schema.org block the page carries, if any. */
   structuredData: StructuredData | null;
 }
@@ -33,22 +43,28 @@ export interface SiteInfo {
   version: string;
 }
 
+function pathList(file: string, name: string, value: unknown): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || !value.every((item): item is string => typeof item === 'string')) {
+    throw new Error(`${file}: "${name}" must be a list of paths`);
+  }
+  return value;
+}
+
 export function parseMeta(file: string, json: string): PageMeta {
   const value = JSON.parse(json) as unknown;
   if (typeof value !== 'object' || value === null) throw new Error(`${file}: the meta header is not an object`);
-  const { title, description, scripts, structuredData } = value as Record<string, unknown>;
+  const { title, description, scripts, styles, structuredData } = value as Record<string, unknown>;
   if (typeof title !== 'string' || typeof description !== 'string') {
     throw new Error(`${file}: the meta header needs a "title" and a "description"`);
   }
-  const scriptList = scripts === undefined ? [] : scripts;
-  if (!Array.isArray(scriptList) || !scriptList.every((item): item is string => typeof item === 'string')) {
-    throw new Error(`${file}: "scripts" must be a list of paths`);
-  }
+  const scriptList = pathList(file, 'scripts', scripts);
+  const styleList = pathList(file, 'styles', styles);
   const data = structuredData === undefined ? null : structuredData;
   if (data !== null && data !== 'software' && data !== 'faq') {
     throw new Error(`${file}: "structuredData" must be "software" or "faq"`);
   }
-  return { title, description, scripts: scriptList, structuredData: data };
+  return { title, description, scripts: scriptList, styles: styleList, structuredData: data };
 }
 
 export function pageUrl(site: SiteInfo, file: string): string {
@@ -119,7 +135,10 @@ function faqData(file: string, body: string): unknown {
 }
 
 export function layout(file: string, meta: PageMeta, body: string, site: SiteInfo): string {
-  const nav = NAV.map(([href, label]) => `<a href="${href}"${href === file ? ' aria-current="page"' : ''}>${label}</a>`).join('\n        ');
+  const current = (href: string): string => (href === file ? ' aria-current="page"' : '');
+  const nav = NAV.map(([href, label]) => `<a href="${href}"${current(href)}>${label}</a>`).join('\n        ');
+  const footerNav = [...NAV, START].map(([href, label]) => `<a href="${href}"${current(href)}>${label}</a>`).join('\n          ');
+  const styles = ['assets/site.css', ...meta.styles].map((href) => `\n  <link rel="stylesheet" href="${escapeHtml(href)}">`).join('');
   const title = escapeHtml(meta.title);
   const description = escapeHtml(meta.description);
   // A canonical link and og:url need the public address, which is only known when SITE_URL is set.
@@ -144,8 +163,8 @@ export function layout(file: string, meta: PageMeta, body: string, site: SiteInf
   <title>${title}</title>
   <meta name="description" content="${description}">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfaf7">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14130f">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f5f3">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#100f0d">
   <meta property="og:site_name" content="PromptPolish">
   <meta property="og:type" content="website">
   <meta property="og:title" content="${title}">
@@ -156,18 +175,19 @@ export function layout(file: string, meta: PageMeta, body: string, site: SiteInf
   <meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/site.css">
+  <link rel="preload" href="${HEADING_FONT}" as="font" type="font/woff2" crossorigin>${styles}
   <script src="assets/boot.js"></script>${scripts}${data}
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="wrap">
-      <a class="brand" href="index.html"><img src="assets/logo.svg" width="28" height="28" alt=""> PromptPolish</a>
+      <a class="brand" href="index.html"${current('index.html')}><img src="assets/logo.svg" width="32" height="32" alt=""> PromptPolish</a>
       <nav aria-label="Main">
         ${nav}
         <a href="${REPOSITORY}">Source on GitHub</a>
       </nav>
+      <a class="button is-small" href="${START[0]}"${current(START[0])}>${START[1]}</a>
     </div>
   </header>
   <main id="main">
@@ -175,9 +195,16 @@ ${body.trim()}
   </main>
   <footer class="site-footer">
     <div class="wrap">
-      <p>PromptPolish ${escapeHtml(site.version)} is not on a marketplace yet. It is open source under the MIT licence and has no telemetry.</p>
+      <div class="footer-top">
+        <a class="brand" href="index.html"><img src="assets/logo.svg" width="32" height="32" alt=""> PromptPolish</a>
+        <nav aria-label="Footer">
+          ${footerNav}
+          <a href="${REPOSITORY}">PromptPolish source code on GitHub</a>
+        </nav>
+      </div>
+      <p>PromptPolish ${escapeHtml(site.version)} is not on the VS Code Marketplace or Open VSX yet; it is a download from GitHub. It is open source under the MIT licence and has no telemetry.</p>
       <p>Tested on VS Code 1.151.1 (Windows). Not yet tested in Cursor or against a live provider account.</p>
-      <p><a href="${REPOSITORY}">PromptPolish source code on GitHub</a></p>
+      <p>Set in Figtree, Instrument Sans and Martian Mono, served from this site under the SIL Open Font License.</p>
     </div>
   </footer>
 </body>

@@ -1,35 +1,168 @@
+/* PromptPolish site styles.
+   Order: fonts, colours, base, layout (header, panels, footer), text, buttons,
+   framed pictures, then each component, and motion last. Everything above the
+   motion section is the finished, still page. */
+
+/* ------------------------------------------------------------------------
+   Fonts. Three open-source families (SIL Open Font License 1.1; the licence
+   texts ship in assets/fonts), served from this site. Each has a fallback
+   face: a system font scaled to nearly the same line height and width, so
+   the page barely moves when the real font arrives. The numbers come from
+   measuring each font against its fallback in Chrome on Windows.
+   ------------------------------------------------------------------------ */
+@font-face {
+  font-family: "Figtree";
+  src: url("fonts/figtree-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("fonts/instrument-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Martian Mono";
+  src: url("fonts/martian-mono-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Figtree Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica Neue"), local("Helvetica");
+  size-adjust: 97.5%;
+  ascent-override: 97.4%;
+  descent-override: 25.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Instrument Sans Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica Neue"), local("Helvetica");
+  size-adjust: 102%;
+  ascent-override: 95.1%;
+  descent-override: 24.5%;
+  line-gap-override: 0%;
+}
+
+/* Windows has Consolas, which is narrower than the monospace fonts elsewhere, so it gets its own scale. */
+@font-face {
+  font-family: "Martian Mono Fallback Narrow";
+  src: local("Consolas");
+  size-adjust: 127%;
+  ascent-override: 78.7%;
+  descent-override: 15.7%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Martian Mono Fallback";
+  src: local("Menlo"), local("DejaVu Sans Mono"), local("Liberation Mono"), local("Courier New");
+  size-adjust: 116.5%;
+  ascent-override: 85.8%;
+  descent-override: 17.2%;
+  line-gap-override: 0%;
+}
+
+/* ------------------------------------------------------------------------
+   Colours. Light by default, dark when the system asks for it.
+   ------------------------------------------------------------------------ */
 :root {
-  --bg: #fbfaf7;
-  --surface: #ffffff;
-  --ink: #1b1a17;
-  --muted: #5d5a52;
-  --line: #dedad0;
-  --accent: #a8400c;
-  --add-bg: #dff3e3;
+  --page: #f6f5f3;
+  --panel: #ffffff;
+  --sunken: #f6f5f3;
+  --ink: #161412;
+  --muted: #5a5650;
+  --line: #e5e2db;
+  --line-strong: #8f8a80;
+  --accent: #b8480d;
+  --accent-hover: #9a3a07;
+  --on-accent: #ffffff;
+  --accent-soft: #fdf0e3;
+  --link: #a03c08;
+  --add-bg: #dcf3e1;
   --del-bg: #fbe3e1;
   --lock-bg: #fdefc8;
   --lock-line: #8a6410;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  --token-bg: #ece7ff;
+  --token-line: #5b3fd1;
+  --good: #0b7a6c;
+  --good-bg: #dff5f1;
+  --goal: #c2500f;
+  --goal-bg: #fdeede;
+  --context: #0b6aa8;
+  --context-bg: #e3f1fb;
+  --constraint: #6d3fd1;
+  --constraint-bg: #eee8ff;
+  --expected: #0b7a6c;
+  --expected-bg: #dff5f1;
+  --shadow: 0 1px 2px rgb(22 20 18 / 0.08), 0 14px 34px -14px rgb(22 20 18 / 0.28);
+  --wash:
+    radial-gradient(52% 70% at 92% 0%, rgb(244 173 106 / 0.5), transparent 72%),
+    radial-gradient(46% 62% at 100% 62%, rgb(167 123 243 / 0.26), transparent 72%),
+    radial-gradient(44% 58% at 58% 108%, rgb(56 182 216 / 0.24), transparent 72%);
+  --wash-quiet:
+    radial-gradient(44% 80% at 96% 0%, rgb(244 173 106 / 0.34), transparent 72%),
+    radial-gradient(40% 70% at 70% 110%, rgb(111 124 242 / 0.16), transparent 72%);
+  --display: "Figtree", "Figtree Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sans: "Instrument Sans", "Instrument Sans Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "Martian Mono", "Martian Mono Fallback Narrow", "Martian Mono Fallback", ui-monospace, Menlo, Consolas, monospace;
+  --radius-panel: clamp(20px, 3vw, 32px);
+  --radius-card: clamp(14px, 1.8vw, 20px);
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #14130f;
-    --surface: #1d1b16;
-    --ink: #ece9e1;
-    --muted: #a8a397;
-    --line: #37342b;
-    --accent: #f0a35e;
+    --page: #100f0d;
+    --panel: #1b1916;
+    --sunken: #131210;
+    --ink: #f2efe9;
+    --muted: #b5afa4;
+    --line: #34312b;
+    --line-strong: #7d776b;
+    --accent: #f4ad6a;
+    --accent-hover: #f8c08a;
+    --on-accent: #1d1204;
+    --accent-soft: #2c1e10;
+    --link: #f6b679;
     --add-bg: #1d3a25;
     --del-bg: #472320;
     --lock-bg: #3b2f0e;
     --lock-line: #d9b45a;
+    --token-bg: #2a2350;
+    --token-line: #a995ff;
+    --good: #56d1bf;
+    --good-bg: #0f2f2a;
+    --goal: #f4ad6a;
+    --goal-bg: #3a2412;
+    --context: #6cbcf0;
+    --context-bg: #11283a;
+    --constraint: #a995ff;
+    --constraint-bg: #261f47;
+    --expected: #56d1bf;
+    --expected-bg: #0f2f2a;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 14px 34px -14px rgb(0 0 0 / 0.7);
+    --wash:
+      radial-gradient(52% 70% at 92% 0%, rgb(244 173 106 / 0.22), transparent 72%),
+      radial-gradient(46% 62% at 100% 62%, rgb(167 123 243 / 0.18), transparent 72%),
+      radial-gradient(44% 58% at 58% 108%, rgb(56 182 216 / 0.14), transparent 72%);
+    --wash-quiet:
+      radial-gradient(44% 80% at 96% 0%, rgb(244 173 106 / 0.16), transparent 72%),
+      radial-gradient(40% 70% at 70% 110%, rgb(111 124 242 / 0.12), transparent 72%);
   }
 }
 
+/* ------------------------------------------------------------------------
+   Base
+   ------------------------------------------------------------------------ */
 * {
   box-sizing: border-box;
 }
@@ -49,30 +182,35 @@
   white-space: nowrap;
 }
 
-h2[id] {
-  scroll-margin-top: 1rem;
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   color: var(--ink);
-  background: var(--bg);
-  font: 1rem/1.6 var(--sans);
-}
-
-.wrap {
-  width: min(100% - 2.5rem, 64rem);
-  margin-inline: auto;
+  background: var(--page);
+  font: 1.0625rem/1.6 var(--sans);
 }
 
 a {
-  color: var(--accent);
-  text-underline-offset: 0.15em;
+  color: var(--link);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+}
+
+[id] {
+  scroll-margin-top: 1.25rem;
 }
 
 .skip {
@@ -83,21 +221,26 @@ a {
 .skip:focus {
   left: 1rem;
   top: 1rem;
-  padding: 0.4rem 0.7rem;
-  background: var(--surface);
+  z-index: 2;
+  padding: 0.5rem 0.9rem;
+  background: var(--panel);
+  border-radius: 999px;
 }
 
-.site-header {
-  border-bottom: 1px solid var(--line);
+/* ------------------------------------------------------------------------
+   Layout: a top bar, then every section as one large rounded panel.
+   ------------------------------------------------------------------------ */
+.wrap {
+  width: min(100% - 1.5rem, 82rem);
+  margin-inline: auto;
 }
 
 .site-header .wrap {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem 2rem;
-  padding-block: 1rem;
+  align-items: center;
+  gap: 0.6rem 2rem;
+  padding: 1rem clamp(0.5rem, 2vw, 1.5rem);
 }
 
 .brand {
@@ -105,127 +248,264 @@ a {
   align-items: center;
   gap: 0.55rem;
   color: var(--ink);
-  font: 600 1.2rem var(--serif);
+  font: 800 1.3rem/1 var(--display);
+  letter-spacing: -0.03em;
   text-decoration: none;
 }
 
 .brand img {
   display: block;
-  border-radius: 7px;
+  border-radius: 8px;
 }
 
 nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
+  gap: 0.2rem 1.5rem;
+}
+
+.site-header nav {
+  margin-left: auto;
 }
 
 nav a {
-  color: var(--muted);
+  color: var(--ink);
+  font-size: 0.98rem;
+  font-weight: 500;
   text-decoration: none;
 }
 
 nav a:hover,
 nav a[aria-current="page"] {
-  color: var(--ink);
   text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 0.35em;
 }
 
+@media (max-width: 58rem) {
+  .site-header .button {
+    margin-left: auto;
+  }
+
+  .site-header nav {
+    order: 3;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
+
+/* minmax(0, ...) lets a panel be narrower than its widest child, which then scrolls inside it. */
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+main > section > .wrap {
+  padding: clamp(1.4rem, 5vw, 4.5rem);
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+}
+
+/* The opening panel of each page carries a soft wash of colour. */
+main > section:first-child > .wrap {
+  background-image: var(--wash-quiet);
+}
+
+main > section.hero > .wrap {
+  background-image: var(--wash);
+}
+
+/* The closing panel is dark in both colour schemes. */
+main > section.closing > .wrap {
+  --ink: #f6f3ee;
+  --muted: #c2bcb1;
+  --link: #f6b679;
+  --line-strong: #f6f3ee;
+  color: var(--ink);
+  background-color: #171411;
+  background-image:
+    radial-gradient(50% 90% at 100% 0%, rgb(244 173 106 / 0.3), transparent 72%),
+    radial-gradient(40% 80% at 0% 100%, rgb(111 124 242 / 0.24), transparent 72%);
+}
+
+.site-footer .wrap {
+  padding: 2.5rem clamp(0.75rem, 3vw, 2rem) 3rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.footer-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.site-footer p {
+  max-width: 52rem;
+  margin: 0.25rem 0;
+}
+
+/* ------------------------------------------------------------------------
+   Text
+   ------------------------------------------------------------------------ */
 h1,
 h2,
-h3 {
-  font-family: var(--serif);
-  font-weight: 600;
-  line-height: 1.2;
+h3,
+h4 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
 h1 {
-  margin: 0 0 1rem;
-  font-size: clamp(2rem, 5vw, 3.1rem);
-  letter-spacing: -0.01em;
+  max-width: 18ch;
+  margin-bottom: 1.25rem;
+  font-size: clamp(2.4rem, 1rem + 5.6vw, 5rem);
+  line-height: 1.02;
 }
 
 h2 {
-  margin: 0 0 0.75rem;
-  font-size: 1.6rem;
+  max-width: 24ch;
+  margin-bottom: 1rem;
+  font-size: clamp(1.85rem, 1.2rem + 2.6vw, 3.25rem);
+  line-height: 1.06;
 }
 
 h3 {
-  margin: 1.5rem 0 0.4rem;
-  font-size: 1.15rem;
+  margin: 1.75rem 0 0.4rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
-section {
-  padding-block: 2.75rem;
-}
-
-section + section {
-  border-top: 1px solid var(--line);
+.eyebrow {
+  margin: 0 0 0.9rem;
+  color: var(--link);
+  font: 700 0.8rem/1.2 var(--display);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
 }
 
 .lede {
-  max-width: 44rem;
+  max-width: 46rem;
+  margin: 0 0 1.5rem;
   color: var(--muted);
-  font-size: 1.15rem;
+  font-size: clamp(1.1rem, 1rem + 0.5vw, 1.3rem);
+  line-height: 1.5;
 }
 
 .prose {
-  max-width: 44rem;
+  max-width: 46rem;
+}
+
+/* A panel that is all running text keeps its full width; the text inside keeps the reading width. */
+main > section > .wrap.prose {
+  max-width: none;
+}
+
+.wrap.prose > * {
+  max-width: 46rem;
+}
+
+p.prose,
+.prose > p {
+  color: var(--muted);
+}
+
+.prose strong,
+.prose code {
+  color: var(--ink);
+}
+
+.status {
+  margin: 1.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
 .note {
-  max-width: 44rem;
-  padding: 0.75rem 1rem;
-  border-left: 3px solid var(--accent);
-  background: var(--surface);
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: 1.5rem;
-}
-
-.grid h3 {
-  margin-top: 0;
-}
-
-.grid p {
-  margin: 0;
-  color: var(--muted);
+  max-width: 46rem;
+  padding: 0.95rem 1.2rem;
+  background: var(--accent-soft);
+  border-radius: 14px;
 }
 
 code,
 pre,
-.prompt {
+.prompt,
+.code-box,
+.flow-box {
   font-family: var(--mono);
-  font-size: 0.9rem;
+  font-size: 0.8rem;
+  font-variant-ligatures: none;
+  letter-spacing: -0.01em;
 }
 
 code {
-  padding: 0.1em 0.3em;
-  background: var(--surface);
+  padding: 0.12em 0.4em;
+  font-size: 0.82em;
+  background: var(--sunken);
   border: 1px solid var(--line);
-  border-radius: 3px;
+  border-radius: 6px;
 }
 
 pre,
-.prompt {
+.prompt,
+.code-box {
   margin: 0;
-  padding: 0.9rem 1rem;
+  padding: 0.9rem 1.05rem;
   overflow-x: auto;
+  line-height: 1.75;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 4px;
+  background: var(--sunken);
+  border-radius: 12px;
 }
 
-pre code {
+.code-box {
+  margin-bottom: 0.9rem;
+  white-space: normal;
+}
+
+pre code,
+.code-box code,
+.frame-card code {
   padding: 0;
-  border: 0;
+  font-size: inherit;
   background: none;
+  border: 0;
+}
+
+.ruled {
+  margin: 1.25rem 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.ruled li {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.link-list {
+  max-width: 46rem;
+  margin-top: 2rem;
+}
+
+.link-list a {
+  display: block;
+  font-weight: 600;
 }
 
 table {
@@ -239,116 +519,393 @@ table {
 
 th,
 td {
-  padding: 0.55rem 0.75rem 0.55rem 0;
+  padding: 0.8rem 1.25rem 0.8rem 0;
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--line);
 }
 
-th {
+thead th {
+  color: var(--muted);
+  font: 700 0.78rem/1.3 var(--display);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  border-bottom-color: var(--line-strong);
+}
+
+tbody th {
   font-weight: 600;
 }
 
-/* Calls to action */
-.cta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 1.25rem;
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: 0.75rem;
+  margin-top: 2rem;
 }
 
-.button {
-  display: inline-block;
-  padding: 0.5rem 1.1rem;
-  color: var(--bg);
-  background: var(--accent);
-  border-radius: 999px;
-  font-weight: 600;
-  text-decoration: none;
+.grid > div {
+  padding: 1.4rem 1.5rem 1.5rem;
+  background: var(--sunken);
+  border-radius: var(--radius-card);
 }
 
-.button:hover {
+.grid h3 {
+  margin-top: 0;
+}
+
+.grid p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.98rem;
+}
+
+/* Questions and answers, separated by thin rules. */
+.faq h2 {
+  max-width: none;
+  margin: 0;
+  padding-top: 1.5rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  border-top: 1px solid var(--line);
+}
+
+.faq h2:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.faq p {
+  margin: 0.5rem 0 1.5rem;
+}
+
+/* Added and removed text differ by decoration as well as colour. */
+ins {
+  background: var(--add-bg);
   text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 
-.status {
+del {
+  background: var(--del-bg);
+  text-decoration: line-through;
+}
+
+/* A replaced word and its replacement sit side by side: keep them apart. */
+del + ins {
+  margin-left: 0.3em;
+}
+
+/* A change of capital letter or punctuation only: marked more quietly than a changed word. */
+ins.minor {
+  background: none;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1px;
+}
+
+/* Locked text: a border and a tint, so it does not rely on colour alone. */
+.lock,
+.token,
+.kept {
+  padding: 0 0.25em;
+  border-radius: 4px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.lock {
+  background: var(--lock-bg);
+  box-shadow: 0 0 0 1px var(--lock-line);
+}
+
+/* The token that stands in for a locked piece of text. */
+.token {
+  background: var(--token-bg);
+  box-shadow: 0 0 0 1px var(--token-line);
+}
+
+/* A word a rule looked at and left alone. */
+.kept {
+  box-shadow: 0 0 0 1px var(--line-strong);
+  text-decoration: underline dotted;
+}
+
+.pane-label {
+  margin: 0 0 0.4rem;
+  color: var(--muted);
+  font: 700 0.72rem/1.4 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.provenance,
+figcaption {
   color: var(--muted);
   font-size: 0.9rem;
 }
 
-/* Locked text: a border and a tint, so it does not rely on colour alone. */
-.lock {
-  padding: 0 0.2em;
-  background: var(--lock-bg);
-  border-radius: 3px;
-  box-shadow: 0 0 0 1px var(--lock-line);
-}
-
-/* Hero example */
-.hero-demo {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  max-width: 56rem;
-  margin: 1.75rem 0 0;
-}
-
-@media (max-width: 40rem) {
-  .hero-demo {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.hero-demo figcaption {
-  grid-column: 1 / -1;
-  margin-top: 0;
-}
-
-.hero-demo .prompt {
-  line-height: 1.7;
-}
-
-/* Walk-through */
-.flow {
-  margin-block: 1.5rem;
-}
-
-.flow-controls {
+/* ------------------------------------------------------------------------
+   Buttons. Links that act as buttons are pills: one filled, one outlined.
+   Real buttons (the controls of the animations and the demo) are quieter.
+   ------------------------------------------------------------------------ */
+.cta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem 1rem;
-  margin-bottom: 0.75rem;
+  gap: 0.7rem 0.9rem;
+  margin: 0;
 }
 
-.flow-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+.prose + .cta,
+.cta + .prose {
+  margin-top: 1.25rem;
 }
 
-.flow-toggle {
-  min-width: 5.5rem;
-  color: var(--bg);
+.button {
+  display: inline-block;
+  padding: 0.8rem 1.5rem;
+  color: var(--on-accent);
   background: var(--accent);
-  border-color: var(--accent);
-  font-weight: 600;
+  border: 1.5px solid var(--accent);
+  border-radius: 999px;
+  font: 700 1.02rem/1.2 var(--display);
+  text-decoration: none;
 }
 
-.flow-nav button[aria-current="step"] {
-  color: var(--bg);
+.button:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.button.is-outline {
+  color: var(--ink);
+  background: transparent;
+  border-color: var(--ink);
+}
+
+.button.is-outline:hover {
+  color: var(--panel);
+  background: var(--ink);
+}
+
+.closing .button.is-outline:hover {
+  color: #171411;
+}
+
+.button.is-small {
+  padding: 0.55rem 1.1rem;
+  font-size: 0.95rem;
+}
+
+.button[aria-current="page"] {
+  box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--accent);
+}
+
+button {
+  padding: 0.45rem 1rem;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  font: 600 0.92rem/1.3 var(--display);
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--ink);
+}
+
+button[aria-pressed="true"],
+button[aria-current="step"] {
+  color: var(--panel);
   background: var(--ink);
   border-color: var(--ink);
 }
 
-.flow-progress {
-  height: 3px;
-  margin-bottom: 1.25rem;
+.button-solid {
+  min-width: 5.5rem;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.button-solid:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.button-quiet {
+  background: transparent;
+}
+
+/* ------------------------------------------------------------------------
+   Framed pictures: a card on a band of colour, beside a short text column.
+   ------------------------------------------------------------------------ */
+.frame {
+  padding: clamp(0.6rem, 1.6vw, 1.5rem);
+  background: linear-gradient(135deg, #f8c98f, #f08a4b 48%, #d9577a);
+  border-radius: clamp(16px, 2.4vw, 28px);
+}
+
+.frame.is-dusk {
+  background: linear-gradient(135deg, #f4ad6a, #c86bd6 55%, #6f7cf2);
+}
+
+.frame.is-sea {
+  background: linear-gradient(135deg, #5ec8f2, #6f7cf2 55%, #a77bf3);
+}
+
+.frame.is-mint {
+  background: linear-gradient(135deg, #7fe3c4, #38b6d8 55%, #6f7cf2);
+}
+
+.frame-card {
+  padding: clamp(0.9rem, 1.8vw, 1.4rem);
+  background: var(--panel);
+  border-radius: clamp(10px, 1.4vw, 16px);
+  box-shadow: var(--shadow);
+}
+
+.frame-card > :last-child {
+  margin-bottom: 0;
+}
+
+.feature {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: start;
+}
+
+.feature.is-flipped {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+
+.feature.is-flipped .feature-text {
+  order: 2;
+}
+
+@media (max-width: 62rem) {
+  .feature,
+  .feature.is-flipped {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .feature.is-flipped .feature-text {
+    order: 0;
+  }
+}
+
+.feature-text h2,
+.feature-text h3 {
+  max-width: 18ch;
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.6rem, 1.15rem + 1.6vw, 2.4rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+.feature-text p {
+  color: var(--muted);
+}
+
+.feature-text .ruled {
+  font-size: 0.98rem;
+}
+
+.feature-icon {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  margin-bottom: 1.1rem;
+  color: var(--link);
+  background: var(--accent-soft);
+  border-radius: 14px;
+}
+
+/* A stage picture inside a section that has its own heading and intro. */
+.prose + .feature {
+  margin-top: 2.25rem;
+}
+
+/* ------------------------------------------------------------------------
+   Hero example
+   ------------------------------------------------------------------------ */
+.hero-demo {
+  max-width: 62rem;
+  margin: 2.25rem 0 0;
+}
+
+.hero-panes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.6rem, 1.6vw, 1.5rem);
+}
+
+@media (max-width: 44rem) {
+  .hero-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.hero-demo .prompt {
+  padding: 0;
+  background: none;
+}
+
+.hero-demo figcaption {
+  margin-top: 0.9rem;
+}
+
+/* ------------------------------------------------------------------------
+   "Watch it work": the README's animated picture as a player.
+   Its own rules are generated into assets/film.css.
+   ------------------------------------------------------------------------ */
+.film {
+  max-width: 68rem;
+  margin: 2rem 0 0;
+}
+
+.film-screen {
+  overflow-x: auto;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+/* On a narrow screen the picture keeps a readable size and scrolls sideways inside its frame. */
+.film-svg {
+  display: block;
+  width: 100%;
+  min-width: 40rem;
+  height: auto;
+}
+
+.film-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.film-toggle {
+  min-width: 5rem;
+}
+
+.film-progress {
+  flex: 1 1 8rem;
+  height: 4px;
   overflow: hidden;
   background: var(--line);
   border-radius: 2px;
 }
 
+.film-progress-bar,
 .flow-progress-bar {
   width: 100%;
   height: 100%;
@@ -357,9 +914,43 @@ th {
   transform-origin: left center;
 }
 
+.film figcaption {
+  max-width: 46rem;
+  margin-top: 0.9rem;
+}
+
+/* ------------------------------------------------------------------------
+   Five-step walk-through
+   ------------------------------------------------------------------------ */
+.flow {
+  margin-block: 2rem;
+}
+
+.flow-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.flow-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.flow-progress {
+  height: 4px;
+  margin-bottom: 1.75rem;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: 2px;
+}
+
 .flow-steps {
   display: grid;
-  gap: 2.25rem;
+  gap: 2.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -367,12 +958,12 @@ th {
 
 .flow-step {
   display: grid;
-  grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
-  gap: 0.75rem 2rem;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: 1rem clamp(1.5rem, 4vw, 3.5rem);
   align-items: start;
 }
 
-@media (max-width: 52rem) {
+@media (max-width: 58rem) {
   .flow-step {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -380,10 +971,14 @@ th {
 
 .flow-text h3 {
   margin-top: 0;
+  font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
 }
 
 .flow-num {
-  color: var(--accent);
+  color: var(--link);
 }
 
 .flow-text p {
@@ -396,23 +991,12 @@ th {
 }
 
 .flow-visual figcaption {
-  margin-top: 0.5rem;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.panel-mock {
-  padding: 0.9rem 1rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  margin-top: 0.7rem;
 }
 
 .flow-box {
   margin: 0;
-  font-family: var(--mono);
-  font-size: 0.85rem;
-  line-height: 1.75;
+  line-height: 1.8;
   overflow-wrap: anywhere;
 }
 
@@ -428,17 +1012,10 @@ th {
 .flow-locked .lock::after {
   margin-left: 0.5em;
   content: "locked";
-  font-size: 0.7em;
+  font-size: 0.75em;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-}
-
-/* A change of capital letter or punctuation only: marked more quietly than a changed word. */
-ins.minor {
-  background: none;
-  text-decoration-style: dotted;
-  text-decoration-thickness: 1px;
 }
 
 .flow-line {
@@ -450,7 +1027,7 @@ ins.minor {
 }
 
 .flow-line.has-gap {
-  margin-top: 0.6rem;
+  margin-top: 0.7rem;
 }
 
 .flow-report,
@@ -460,14 +1037,14 @@ ins.minor {
 }
 
 .flow-changes {
-  margin-bottom: 0.9rem;
-  font-size: 0.9rem;
+  margin-bottom: 1rem;
+  font-size: 0.92rem;
 }
 
 .flow-badge {
-  margin: 0 0 0.9rem;
+  margin: 0 0 1rem;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.92rem;
 }
 
 /* Pictures of the panel's buttons. They are not controls, so they do not look like this page's buttons. */
@@ -483,7 +1060,7 @@ ins.minor {
 .flow-actions li {
   padding: 0.3rem 0.75rem;
   border: 1px solid var(--ink);
-  border-radius: 3px;
+  border-radius: 4px;
   font-size: 0.9rem;
 }
 
@@ -504,7 +1081,319 @@ ins.minor {
   opacity: 1;
 }
 
-/* Demo */
+/* ------------------------------------------------------------------------
+   How the engine works: the four stage pictures
+   ------------------------------------------------------------------------ */
+.lab-replay {
+  margin-top: 0.25rem;
+}
+
+.lab-table {
+  margin: 0 0 0.9rem;
+}
+
+.lab-table caption {
+  text-align: left;
+}
+
+.lab-table th,
+.lab-table td {
+  padding: 0.45rem 0.75rem 0.45rem 0;
+  font: 400 0.8rem/1.7 var(--mono);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.lab-table th {
+  width: 1%;
+  white-space: nowrap;
+}
+
+/* Spelling: one typed word, the known words near it, and the decision. */
+.spell-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1.1rem;
+}
+
+.spell-tabs button {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+
+.spell-case + .spell-case {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.spell-typed {
+  margin: 0 0 0.9rem;
+  font: 700 1.15rem/1.3 var(--display);
+  letter-spacing: -0.01em;
+}
+
+.spell-typed code {
+  padding: 0.1em 0.45em;
+  font-size: 0.95em;
+  background: var(--del-bg);
+  border-radius: 6px;
+}
+
+.candidates {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  list-style: none;
+}
+
+.candidate {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1.2fr) minmax(0, 1.5fr) minmax(0, 1.5fr) 3.2rem;
+  gap: 0.3rem 1rem;
+  align-items: end;
+  padding: 0.6rem 0.8rem;
+  background: var(--sunken);
+  border-radius: 10px;
+}
+
+.candidate.is-winner {
+  box-shadow: inset 0 0 0 2px var(--good);
+}
+
+.candidate-word {
+  align-self: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.15rem 0.5rem;
+  align-items: center;
+}
+
+.meter-label {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.bar {
+  display: block;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.bar-track {
+  fill: var(--line);
+}
+
+.bar-fill {
+  fill: var(--context);
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+.meter + .meter .bar-fill {
+  fill: var(--constraint);
+}
+
+.num {
+  font: 400 0.72rem/1.4 var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.score {
+  display: grid;
+  justify-items: end;
+}
+
+.score .num {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0.05rem 0.5rem;
+  background: var(--line);
+  border-radius: 999px;
+  font: 700 0.68rem/1.5 var(--display);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.badge.is-win {
+  background: var(--good-bg);
+  box-shadow: 0 0 0 1px var(--good);
+}
+
+@media (max-width: 42rem) {
+  .candidate {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .candidate .score {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .candidate .meter {
+    grid-column: 1 / -1;
+  }
+}
+
+.verdict {
+  margin: 0 0 0.9rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+
+.verdict.is-fixed {
+  background: var(--add-bg);
+}
+
+.verdict.is-kept {
+  background: var(--sunken);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.verdict-code {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--muted);
+  font: 400 0.72rem/1.4 var(--mono);
+}
+
+.mock-note {
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Wrong words: a sentence where a pattern fires, beside its look-alike. */
+.rules {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.rule-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 42rem) {
+  .rule-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.rule-case {
+  padding: 0.8rem 0.9rem;
+  background: var(--sunken);
+  border-radius: 12px;
+}
+
+.rule-case.is-fired {
+  box-shadow: inset 0 0 0 1px var(--good);
+}
+
+.rule-case .code-box {
+  margin-bottom: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--panel);
+}
+
+.rule-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Sorting: each sentence, the part it was filed under, and the result. */
+.role-request {
+  --role: var(--goal);
+  --role-bg: var(--goal-bg);
+}
+
+.role-context {
+  --role: var(--context);
+  --role-bg: var(--context-bg);
+}
+
+.role-constraint {
+  --role: var(--constraint);
+  --role-bg: var(--constraint-bg);
+}
+
+.role-expected {
+  --role: var(--expected);
+  --role-bg: var(--expected-bg);
+}
+
+.sort {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.sort-list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sort-list li {
+  padding: 0.55rem 0.75rem;
+  background: var(--sunken);
+  border-left: 4px solid var(--role);
+  border-radius: 6px 10px 10px 6px;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.role-chip {
+  display: inline-block;
+  margin-right: 0.35rem;
+  padding: 0.05rem 0.55rem;
+  background: var(--role-bg);
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--role);
+  font: 700 0.68rem/1.6 var(--display);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sort-result {
+  margin-bottom: 0;
+}
+
+.sort-result .flow-line {
+  padding-left: 0.65rem;
+  border-left: 4px solid var(--role);
+}
+
+/* ------------------------------------------------------------------------
+   Before/after demo
+   ------------------------------------------------------------------------ */
+.demo {
+  margin-top: 1.75rem;
+}
+
 .demo-tabs,
 .demo-engines {
   display: flex;
@@ -513,9 +1402,31 @@ ins.minor {
   margin-bottom: 1rem;
 }
 
+.demo-panes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: 1rem;
+}
+
+.demo-panes > div {
+  padding: 1rem 1.1rem;
+  background: var(--sunken);
+  border-radius: var(--radius-card);
+}
+
+.demo-panes .prompt {
+  padding: 0;
+  background: none;
+  border-radius: 0;
+}
+
+.demo-panes .prompt + .pane-label {
+  margin-top: 1rem;
+}
+
 .demo-item + .demo-item {
-  margin-top: 2rem;
-  padding-top: 1.5rem;
+  margin-top: 2.25rem;
+  padding-top: 1.75rem;
   border-top: 1px solid var(--line);
 }
 
@@ -527,95 +1438,25 @@ ins.minor {
   margin: 0 0 0.75rem;
   padding-left: 1.1rem;
   color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.demo-panes .prompt + .pane-label {
-  margin-top: 0.75rem;
-}
-
-button {
-  padding: 0.35rem 0.8rem;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font: inherit;
-  cursor: pointer;
-}
-
-button[aria-pressed="true"] {
-  color: var(--bg);
-  background: var(--ink);
-  border-color: var(--ink);
-}
-
-.demo-panes {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-  gap: 1rem;
-}
-
-.pane-label {
-  margin: 0 0 0.35rem;
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.92rem;
 }
 
 .demo-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 0.75rem 1.5rem;
-  margin-top: 1rem;
-  color: var(--muted);
+  gap: 0.9rem 1.75rem;
+  margin-top: 1.1rem;
 }
 
 .demo-meta ul {
   margin: 0;
 }
 
-.provenance {
-  margin-top: 1rem;
-  color: var(--muted);
-  font-size: 0.9rem;
+.demo .provenance {
+  max-width: 60rem;
+  margin: 1.25rem 0 0;
 }
-
-/* Added and removed text differ by decoration as well as colour. */
-ins {
-  background: var(--add-bg);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-}
-
-del {
-  background: var(--del-bg);
-  text-decoration: line-through;
-}
-
-/* A replaced word and its replacement sit side by side: keep them apart. */
-del + ins {
-  margin-left: 0.3em;
-}
-
-.site-footer {
-  margin-top: 2rem;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.site-footer .wrap {
-  padding-block: 1.5rem;
-}
-
-.site-footer p {
-  margin: 0.2rem 0;
-}
-
 
 /* ------------------------------------------------------------------------
    Motion. Everything above is the finished, still page. The rules below only
@@ -628,21 +1469,22 @@ del + ins {
   }
 
   a,
-  button {
+  button,
+  .button {
     transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
   }
 
-  /* Sections arriving as you scroll (website/src/reveal.ts). */
+  /* Panels arriving as you scroll (website/src/reveal.ts). */
   .reveal {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(18px);
   }
 
   .reveal.is-in {
     opacity: 1;
     transform: none;
-    transition: opacity 0.5s ease, transform 0.5s ease;
-    transition-delay: calc(var(--i, 0) * 70ms);
+    transition: opacity 0.55s ease, transform 0.55s ease;
+    transition-delay: calc(var(--i, 0) * 60ms);
   }
 
   /* Hero (website/src/hero.ts). Until the script takes over, the example is
@@ -693,6 +1535,19 @@ del + ins {
     transition: background-color 0.4s ease 0.9s;
   }
 
+  /* "Watch it work" (website/src/film.ts). The picture's own animation is in
+     assets/film.css; the bar under it runs for the same length. */
+  .film.is-live .film-progress-bar {
+    animation: player-progress var(--film-length, 20s) linear infinite;
+  }
+
+  .film.is-paused .film-svg *,
+  .film.is-paused .film-progress-bar,
+  .film.is-offscreen .film-svg *,
+  .film.is-offscreen .film-progress-bar {
+    animation-play-state: paused !important;
+  }
+
   /* Walk-through (website/src/flow.ts). */
   .flow.is-enhanced .flow-step {
     transition: opacity 0.3s ease, visibility 0s linear 0.3s;
@@ -710,7 +1565,7 @@ del + ins {
   .flow[data-step="5"] { --dwell: 7.5s; }
 
   .flow.is-auto.is-animating .flow-progress-bar {
-    animation: flow-progress var(--dwell, 7s) linear both;
+    animation: player-progress var(--dwell, 7s) linear both;
   }
 
   /* 1. The prompt arrives word by word. */
@@ -755,6 +1610,63 @@ del + ins {
     animation-play-state: paused;
   }
 
+  /* Engine stages (website/src/lab.ts). Each piece knows its place in line
+     as --i; a piece inside another inherits its place. Every run is one
+     pass of a few seconds. */
+  .lab-stage.is-animating .st {
+    animation: rise-in 0.4s ease-out both;
+    animation-delay: calc(0.2s + var(--i, 0) * var(--pace, 260ms));
+  }
+
+  /* Locking: the pieces light up after their line has arrived. */
+  .lab-stage.is-animating .st .lock,
+  .lab-stage.is-animating .st .token {
+    animation: lock-in 0.8s ease-out both;
+    animation-delay: calc(0.5s + var(--i, 0) * var(--pace, 260ms));
+  }
+
+  /* Spelling: the bars grow once their row is there, and the winner is ringed last. */
+  .lab-stage.is-animating .bar-fill {
+    animation: bar-grow 0.6s ease-out both;
+    animation-delay: calc(0.45s + var(--i, 0) * var(--pace, 260ms));
+  }
+
+  .lab-stage.is-animating .candidate.is-winner {
+    animation-name: rise-in, ring-in;
+    animation-duration: 0.4s, 0.5s;
+    animation-delay: calc(0.2s + var(--i, 0) * var(--pace, 260ms)), 1.9s;
+  }
+
+  /* Wrong words: the struck word and its replacement follow their card. */
+  .lab-stage.is-animating .rule-case del {
+    animation: strike-in 0.35s ease-out both;
+    animation-delay: calc(0.7s + var(--i, 0) * 400ms);
+  }
+
+  .lab-stage.is-animating .rule-case ins {
+    animation: appear 0.35s ease-out both;
+    animation-delay: calc(1s + var(--i, 0) * 400ms);
+  }
+
+  /* The look-alike word stays in the sentence; only the mark around it arrives. */
+  .lab-stage.is-animating .rule-case .kept {
+    animation: kept-in 0.5s ease-out both;
+    animation-delay: calc(0.8s + var(--i, 0) * 400ms);
+  }
+
+  #lab-rules {
+    --pace: 400ms;
+  }
+
+  /* Sorting: a sentence is tagged, then its line slides into the result. */
+  #lab-sort {
+    --pace: 300ms;
+  }
+
+  .lab-stage.is-animating .sort-result .st {
+    animation-name: slide-in;
+  }
+
   /* Demo (website/src/demo-view.ts): a short fade when a result is swapped. */
   .is-swapping {
     animation: rise-in 0.28s ease-out both;
@@ -779,18 +1691,27 @@ del + ins {
 }
 
 @keyframes rise-in {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
 
 @keyframes slide-in {
-  from { opacity: 0; transform: translateX(-14px); }
+  from { opacity: 0; transform: translateX(-16px); }
   to { opacity: 1; transform: none; }
 }
 
 @keyframes lock-in {
   0% { background-color: transparent; box-shadow: 0 0 0 1px transparent; }
   50% { box-shadow: 0 0 0 4px var(--lock-line); }
+}
+
+@keyframes ring-in {
+  from { box-shadow: inset 0 0 0 2px transparent; }
+}
+
+@keyframes kept-in {
+  from { box-shadow: 0 0 0 1px transparent; text-decoration-color: transparent; }
+  50% { box-shadow: 0 0 0 4px var(--line-strong); }
 }
 
 @keyframes strike-in {
@@ -801,7 +1722,12 @@ del + ins {
   from { background-color: transparent; }
 }
 
-@keyframes flow-progress {
+@keyframes bar-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes player-progress {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
@@ -827,7 +1753,10 @@ del + ins {
   }
 
   .flow-controls,
-  .flow-progress {
+  .flow-progress,
+  .film-controls,
+  .lab-replay,
+  .spell-tabs {
     display: none !important;
   }
 
