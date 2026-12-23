@@ -1,0 +1,1 @@
+{"improvedPrompt":"When I run npm run build -- [[PP_aaaa_1]], the log at [[PP_aaaa_2]] says it can't find [[PP_aaaa_3]]. Please check why.","changes":["Fixed spelling and capitalization","Added punctuation and split the run-on sentence","Expanded abbreviations such as \"pls\" and \"y\""]}

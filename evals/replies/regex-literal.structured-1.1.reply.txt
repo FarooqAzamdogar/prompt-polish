@@ -1,0 +1,1 @@
+{"improvedPrompt":"The email check sometimes rejects addresses that contain a plus sign. It uses [[PP_aaaa_1]], and I'm not sure whether the regex is the problem or the [[PP_aaaa_2]] before it.","changes":["Fixed spelling and punctuation","Stated the problem first"]}

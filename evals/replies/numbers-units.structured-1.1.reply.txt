@@ -1,0 +1,1 @@
+{"improvedPrompt":"Set the upload limit to [[PP_aaaa_1]], timeout to [[PP_aaaa_2]], and retries to 5. Uptime target is [[PP_aaaa_3]], so don't make the healthcheck slower than [[PP_aaaa_4]].","changes":["Fixed spelling and capitalization","Corrected \"then\" to \"than\"","Fixed punctuation"]}

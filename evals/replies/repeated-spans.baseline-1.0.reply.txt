@@ -1,0 +1,1 @@
+{"improvedPrompt":"[[PP_aaaa_1]] is loaded twice: once in [[PP_aaaa_2]] and again in [[PP_aaaa_3]]. Make [[PP_aaaa_2]] the only place that loads [[PP_aaaa_1]].","changes":["Fixed spelling: \"agian\" → \"again\"","Split the run-on sentence and fixed punctuation","Capitalized the start of the second sentence"]}

@@ -1,0 +1,1 @@
+{"improvedPrompt":"Goal: clean up the Git history before the release.\n- Squash the 4 WIP commits on [[PP_aaaa_1]] into one.\n- The commit message should be \"Add billing page\".\n- Do NOT force push to [[PP_aaaa_2]].\n- Run [[PP_aaaa_3]] afterwards and tell me if anything fails.","changes":["Fixed spelling","Fixed capitalization and punctuation"]}

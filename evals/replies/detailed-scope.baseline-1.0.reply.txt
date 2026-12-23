@@ -1,0 +1,1 @@
+{"improvedPrompt":"Add a logout button to the navbar.\n\nAcceptance criteria:\n- A logout button is visible in the navbar.","changes":["Capitalized and punctuated the request","Added an acceptance criterion restating the explicit requirement"]}

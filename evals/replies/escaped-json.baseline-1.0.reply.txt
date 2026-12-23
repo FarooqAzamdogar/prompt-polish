@@ -1,0 +1,1 @@
+{"improvedPrompt":"The API returns {[[PP_aaaa_1]]: [[PP_aaaa_2]]token\\\" value\", \"code\": 401}, but the frontend shows a blank page. Show the error message to the user instead.","changes":["Fixed spelling (\"mesage\", \"insted\")","Capitalized \"API\" and the start of sentences","Split the run-on sentence and fixed punctuation"]}

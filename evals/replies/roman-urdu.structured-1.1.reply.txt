@@ -1,0 +1,1 @@
+{"improvedPrompt": "Bhai, login page pe button ko theek kar do. Jab main us par click karta hun to kuch nahi hota. css ko mat chherna.", "changes": ["Punctuation aur capitalization theek ki", "Goal ko sab se pehle likha", "Constraint ko alag sentence mein rakha"]}

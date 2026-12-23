@@ -1,0 +1,1 @@
+{"improvedPrompt":"Refactor the auth middleware.\n\n- Don't change the public API.\n- Never log the token.\n- Don't touch the tests; they are fine.","changes":["Fixed capitalization and punctuation","Stated the goal first","Listed the constraints separately"]}

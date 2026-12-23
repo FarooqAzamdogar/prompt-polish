@@ -1,0 +1,1 @@
+{"improvedPrompt":"سرچ بار میں کچھ لکھنے پر کوئی رزلٹ نہیں آتے۔ اس مسئلے کو ٹھیک کرو۔\n\nشرط:\n- ڈیزائن میں کوئی تبدیلی مت کرنا۔","changes":["Clarified the problem statement","Separated the fix request from the constraint","Kept the instruction not to change the design"]}

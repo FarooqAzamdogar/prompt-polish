@@ -1,0 +1,1 @@
+{"improvedPrompt": "Fix the login button; it's not working.", "changes": ["Fixed spelling and punctuation", "Capitalized the sentence"]}

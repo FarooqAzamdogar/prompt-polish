@@ -1,0 +1,1 @@
+{"improvedPrompt":"Goal:\nAdd a logout button to the navbar.\n\nAcceptance criteria:\n- [ ] The navbar has a logout button.","changes":["Fixed capitalization and punctuation","Structured the request as a short brief with Goal and Acceptance criteria sections"]}

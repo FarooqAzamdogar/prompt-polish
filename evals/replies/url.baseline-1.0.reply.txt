@@ -1,0 +1,1 @@
+{"improvedPrompt":"Update the fetch call in [[PP_aaaa_1]] so it requests [[PP_aaaa_2]] instead of the old v1 URL. Keep the headers the same.","changes":["Fixed spelling: \"insted\" → \"instead\"","Clarified wording and split into two sentences","Fixed capitalization and punctuation"]}

@@ -1,0 +1,1 @@
+{"improvedPrompt":"Fix the login button; it's not working.\n\nOpen question: What happens when you click it (e.g., nothing, an error, wrong behavior)?","changes":["Fixed spelling: \"teh\" → \"the\", \"buton\" → \"button\"","Added punctuation and capitalization","Added an open question about the observed failure"]}

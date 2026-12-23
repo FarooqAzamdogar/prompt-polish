@@ -1,0 +1,1 @@
+{"improvedPrompt": "Necesito que agregues validación al formulario de registro. El email no se está validando y deja pasar cualquier cosa. No cambies el backend.", "changes": ["Corregí la ortografía y los acentos", "Corregí la puntuación y las mayúsculas", "Separé el problema y la restricción en oraciones distintas"]}

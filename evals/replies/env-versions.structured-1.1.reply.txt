@@ -1,0 +1,1 @@
+{"improvedPrompt":"Upgrade React from [[PP_aaaa_1]] to [[PP_aaaa_2]]. The build reads [[PP_aaaa_3]] and [[PP_aaaa_4]], so make sure those still work. Don't bump any other package, especially not react-router, which is pinned at [[PP_aaaa_5]].","changes":["Fixed spelling and punctuation","Split the run-on sentence into separate sentences","Capitalized React"]}

@@ -1,0 +1,1 @@
+{"improvedPrompt":"Fix this function so it returns the total. It is supposed to return the total, but it always returns 0:\n\n[[PP_aaaa_1]]\n\nDon't change the function name.","changes":["Fixed spelling, capitalization, and punctuation","Stated the goal first","Kept the function-name constraint as a separate closing line"]}

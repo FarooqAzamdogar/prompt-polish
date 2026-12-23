@@ -1,0 +1,1 @@
+{"improvedPrompt":"Add tests.\n\nOpen questions:\n- Which code, files, or features should the tests cover?\n- What kind of tests (e.g., unit or integration), and which test framework should be used?","changes":["Added capitalization and punctuation","Added open questions about scope and test type"]}

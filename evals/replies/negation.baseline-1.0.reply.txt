@@ -1,0 +1,1 @@
+{"improvedPrompt":"Refactor the auth middleware.\n\nConstraints:\n- Don't change the public API.\n- Never log the token.\n- Don't touch the tests; they are fine.","changes":["Fixed capitalization, apostrophes and punctuation","Capitalized \"API\"","Grouped the restrictions into a constraints list"]}
