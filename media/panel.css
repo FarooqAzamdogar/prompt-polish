@@ -1,0 +1,325 @@
+body {
+  padding: 8px 12px 16px;
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+}
+
+h2 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--vscode-descriptionForeground);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+select {
+  padding: 3px 4px;
+  color: var(--vscode-dropdown-foreground);
+  background: var(--vscode-dropdown-background);
+  border: 1px solid var(--vscode-dropdown-border, transparent);
+  border-radius: 2px;
+  font: inherit;
+}
+
+button {
+  padding: 4px 10px;
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 2px;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--vscode-button-hoverBackground);
+}
+
+button.secondary {
+  color: var(--vscode-button-secondaryForeground);
+  background: var(--vscode-button-secondaryBackground);
+}
+
+button.secondary:hover:not(:disabled) {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+/* Side by side when the view is wide enough (secondary sidebar, bottom panel,
+   or a widened sidebar); stacked in a narrow sidebar. */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 180px;
+  padding: 6px 8px;
+  resize: vertical;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 2px;
+  font-family: var(--vscode-editor-font-family);
+  font-size: var(--vscode-editor-font-size);
+  line-height: 1.45;
+}
+
+textarea::placeholder {
+  color: var(--vscode-input-placeholderForeground);
+}
+
+.status {
+  min-height: 1.4em;
+  margin: 6px 0 8px;
+  color: var(--vscode-descriptionForeground);
+}
+
+textarea.unverified {
+  border-style: dashed;
+  color: var(--vscode-descriptionForeground);
+}
+
+.card,
+.notice {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, transparent));
+  border-radius: 2px;
+}
+
+.card {
+  background: var(--vscode-editorWidget-background);
+}
+
+.card p,
+.notice p {
+  margin: 0 0 8px;
+}
+
+.notice {
+  margin-top: 10px;
+}
+
+.error {
+  background: var(--vscode-inputValidation-errorBackground);
+  border-color: var(--vscode-inputValidation-errorBorder);
+}
+
+.warning {
+  background: var(--vscode-inputValidation-warningBackground);
+  border-color: var(--vscode-inputValidation-warningBorder);
+}
+
+.warning li {
+  overflow-wrap: anywhere;
+}
+
+ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+#changes {
+  margin-top: 10px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+details {
+  margin-top: 10px;
+}
+
+summary {
+  cursor: pointer;
+  color: var(--vscode-descriptionForeground);
+}
+
+.legend {
+  margin: 6px 0;
+  font-size: 0.9em;
+}
+
+.diff {
+  padding: 6px 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--vscode-editor-font-family);
+  font-size: var(--vscode-editor-font-size);
+  line-height: 1.45;
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, transparent);
+}
+
+/* Added and removed text differ by decoration as well as colour. */
+ins {
+  text-decoration: underline;
+  background: var(--vscode-diffEditor-insertedTextBackground);
+}
+
+del {
+  text-decoration: line-through;
+  background: var(--vscode-diffEditor-removedTextBackground);
+}
+
+/* Small inline button after each change in the diff. */
+.undo {
+  margin: 0 4px;
+  padding: 0 6px;
+  font-size: 0.85em;
+  line-height: 1.4;
+  vertical-align: baseline;
+  color: var(--vscode-button-secondaryForeground);
+  background: var(--vscode-button-secondaryBackground);
+}
+
+.history {
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history li {
+  margin: 2px 0;
+}
+
+button.link {
+  width: 100%;
+  padding: 3px 6px;
+  overflow: hidden;
+  color: var(--vscode-textLink-foreground);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+button.link:hover:not(:disabled) {
+  text-decoration: underline;
+  background: var(--vscode-list-hoverBackground);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.notice.tip {
+  background: var(--vscode-inputValidation-infoBackground);
+  border-color: var(--vscode-inputValidation-infoBorder);
+}
+
+.notice.warning .actions {
+  margin-top: 8px;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 6px 0;
+  font-size: 0.92em;
+  color: var(--vscode-descriptionForeground);
+}
+
+.check input {
+  margin-top: 2px;
+}
+
+#questions label {
+  display: block;
+  margin-top: 8px;
+}
+
+input.answer {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 3px;
+  padding: 4px 6px;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, transparent);
+  font-family: inherit;
+  font-size: inherit;
+}
+
+input.answer:focus {
+  outline: 1px solid var(--vscode-focusBorder);
+}
+
+#refine {
+  align-items: center;
+}
+
+.checklist {
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist li.missing {
+  font-weight: 600;
+}
+
+#editor-facts {
+  align-items: center;
+  margin: 8px 0 2px;
+}
+
+.saved-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.saved-row .link {
+  flex: 1;
+  min-width: 0;
+}
+
+.saved-row .remove {
+  padding: 1px 6px;
+  font-size: 0.85em;
+}
+
+.toolbar label {
+  color: var(--vscode-descriptionForeground);
+}
