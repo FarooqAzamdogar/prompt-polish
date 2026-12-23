@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500" width="900" height="500" role="img" aria-labelledby="demo-title demo-desc">
+  <title id="demo-title">PromptPolish turning a rough prompt into a clear one</title>
+  <desc id="demo-desc">An animation in five steps. A rough prompt with typos is typed. The file path src/auth/login.ts is locked so it cannot change. Six misspelled or shortened words are marked. The improved prompt appears on the right, grouped under Context, Goal, Constraints and Expected result. The change list and the Copy, Replace selection and Send to terminal buttons appear. The text shown is the real output of the built-in engine.</desc>
+  <style>
+    .card { fill: #0d1117; stroke: #30363d; }
+    .pane { fill: #161b22; stroke: #30363d; }
+    .ui { font: 600 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #8b949e; }
+    .title { font: 600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #e6edf3; }
+    .small { font: 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #8b949e; }
+    .code { font: 13px ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; fill: #e6edf3; white-space: pre; }
+    .label { fill: #79c0ff; font-weight: 700; }
+    .fixed { fill: #7ee787; }
+    .lock { fill: #e3b341; }
+    .typo { fill: #ff7b72; text-decoration: line-through; }
+    .pill rect { fill: #21262d; stroke: #30363d; }
+    .pill text { font: 600 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #e6edf3; }
+    .pill .on { fill: #1f6feb; stroke: #388bfd; opacity: 0; }
+    .btn rect { fill: #238636; stroke: #2ea043; }
+    .btn.alt rect { fill: #21262d; stroke: #30363d; }
+    .btn text { font: 600 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #ffffff; }
+
+    /* One 20-second loop. Without motion, everything below is simply shown in its final state. */
+    .l1, .l2, .l3, .l4, .r, .chg, .btn, .note { animation: 20s linear infinite both; }
+    .l1 { animation-name: in-02; } .l2 { animation-name: in-05; } .l3 { animation-name: in-08; } .l4 { animation-name: in-11; }
+    .lock.live { animation: lock 20s linear infinite both; }
+    .note { animation-name: in-20; }
+    .typo.live { animation: typo 20s linear infinite both; }
+    .r1 { animation-name: in-50; } .r2 { animation-name: in-53; } .r3 { animation-name: in-56; } .r4 { animation-name: in-59; }
+    .r5 { animation-name: in-62; } .r6 { animation-name: in-65; } .r7 { animation-name: in-68; }
+    .chg { animation-name: in-74; } .btn { animation-name: in-82; }
+    .p1 .on { animation: p1 20s linear infinite both; } .p2 .on { animation: p2 20s linear infinite both; }
+    .p3 .on { animation: p3 20s linear infinite both; } .p4 .on { animation: p4 20s linear infinite both; }
+    .p5 .on { animation: p5 20s linear infinite both; }
+
+    @keyframes in-02 { 0%, 2% { opacity: 0 } 4%, 97% { opacity: 1 } 100% { opacity: 0 } }
+    @keyframes in-05 { 0%, 5% { opacity: 0 } 7%, 97% { opacity: 1 } 100% { opacity: 0 } }
+    @keyframes in-08 { 0%, 8% { opacity: 0 } 10%, 97% { opacity: 1 } 100% { opacity: 0 } }
+    @keyframes in-11 { 0%, 11% { opacity: 0 } 13%, 97% { opacity: 1 } 100% { opacity: 0 } }
+    @keyframes in-20 { 0%, 20% { opacity: 0 } 23%, 97% { opacity: 1 } 100% { opacity: 0 } }
+    @keyframes in-50 { 0%, 50% { opacity: 0 } 52%, 97% { opacity: 1 } 100% { opacity: 0 } }
+    @keyframes in-53 { 0%, 53% { opacity: 0 } 55%, 97% { opacity: 1 } 100% { opacity: 0 } }
+    @keyframes in-56 { 0%, 56% { opacity: 0 } 58%, 97% { opacity: 1 } 100% { opacity: 0 } }
+    @keyframes in-59 { 0%, 59% { opacity: 0 } 61%, 97% { opacity: 1 } 100% { opacity: 0 } }
+    @keyframes in-62 { 0%, 62% { opacity: 0 } 64%, 97% { opacity: 1 } 100% { opacity: 0 } }
+    @keyframes in-65 { 0%, 65% { opacity: 0 } 67%, 97% { opacity: 1 } 100% { opacity: 0 } }
+    @keyframes in-68 { 0%, 68% { opacity: 0 } 70%, 97% { opacity: 1 } 100% { opacity: 0 } }
+    @keyframes in-74 { 0%, 74% { opacity: 0 } 77%, 97% { opacity: 1 } 100% { opacity: 0 } }
+    @keyframes in-82 { 0%, 82% { opacity: 0 } 85%, 97% { opacity: 1 } 100% { opacity: 0 } }
+    @keyframes lock { 0%, 18% { fill: #e6edf3 } 21%, 100% { fill: #e3b341 } }
+    @keyframes typo { 0%, 33% { fill: #e6edf3; text-decoration: none } 36%, 100% { fill: #ff7b72; text-decoration: line-through } }
+    @keyframes p1 { 0%, 16% { opacity: 1 } 18%, 100% { opacity: 0 } }
+    @keyframes p2 { 0%, 16% { opacity: 0 } 18%, 31% { opacity: 1 } 33%, 100% { opacity: 0 } }
+    @keyframes p3 { 0%, 31% { opacity: 0 } 33%, 47% { opacity: 1 } 49%, 100% { opacity: 0 } }
+    @keyframes p4 { 0%, 47% { opacity: 0 } 49%, 71% { opacity: 1 } 73%, 100% { opacity: 0 } }
+    @keyframes p5 { 0%, 71% { opacity: 0 } 73%, 97% { opacity: 1 } 100% { opacity: 0 } }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; }
+      .p5 .on { opacity: 1; }
+    }
+  </style>
+
+  <rect class="card" x="0.5" y="0.5" width="899" height="499" rx="12" />
+  <circle cx="24" cy="24" r="6" fill="#ff5f57" /><circle cx="44" cy="24" r="6" fill="#febc2e" /><circle cx="64" cy="24" r="6" fill="#28c840" />
+  <text class="title" x="92" y="29">PromptPolish</text>
+  <text class="small" x="196" y="29">Improve mode · Built-in rules · no AI, nothing sent</text>
+
+  <!-- The five steps -->
+  <g class="pill p1"><rect x="24" y="48" width="152" height="26" rx="13" /><rect class="on" x="24" y="48" width="152" height="26" rx="13" /><text x="100" y="65" text-anchor="middle">1 · You type</text></g>
+  <g class="pill p2"><rect x="186" y="48" width="170" height="26" rx="13" /><rect class="on" x="186" y="48" width="170" height="26" rx="13" /><text x="271" y="65" text-anchor="middle">2 · Code and paths lock</text></g>
+  <g class="pill p3"><rect x="366" y="48" width="164" height="26" rx="13" /><rect class="on" x="366" y="48" width="164" height="26" rx="13" /><text x="448" y="65" text-anchor="middle">3 · Words are fixed</text></g>
+  <g class="pill p4"><rect x="540" y="48" width="170" height="26" rx="13" /><rect class="on" x="540" y="48" width="170" height="26" rx="13" /><text x="625" y="65" text-anchor="middle">4 · Sentences grouped</text></g>
+  <g class="pill p5"><rect x="720" y="48" width="156" height="26" rx="13" /><rect class="on" x="720" y="48" width="156" height="26" rx="13" /><text x="798" y="65" text-anchor="middle">5 · You review, send</text></g>
+
+  <!-- Your prompt -->
+  <rect class="pane" x="24" y="90" width="412" height="290" rx="8" />
+  <text class="ui" x="40" y="114">Your prompt</text>
+  <g id="before">
+    <text class="code l1" x="40" y="146"><tspan class="typo live">teh</tspan> login <tspan class="typo live">buton</tspan> <tspan class="typo live">dosnt</tspan> work in</text>
+    <text class="code l2" x="40" y="168"><tspan class="lock live">src/auth/login.ts</tspan>, the page is blank after <tspan class="typo live">i</tspan></text>
+    <text class="code l3" x="40" y="190">sign in. fix it. <tspan class="typo live">dont</tspan> change the session</text>
+    <text class="code l4" x="40" y="212">cookie. it should open the <tspan class="typo live">dashbord</tspan></text>
+  </g>
+  <g class="note">
+    <rect x="40" y="318" width="12" height="12" rx="2" fill="#e3b341" /><text class="small" x="60" y="329">kept character for character</text>
+    <rect x="40" y="342" width="12" height="12" rx="2" fill="#ff7b72" /><text class="small" x="60" y="353">typo or shorthand</text>
+    <rect x="226" y="342" width="12" height="12" rx="2" fill="#7ee787" /><text class="small" x="246" y="353">corrected</text>
+  </g>
+
+  <!-- Improved -->
+  <rect class="pane" x="464" y="90" width="412" height="290" rx="8" />
+  <text class="ui" x="480" y="114">Improved</text>
+  <g id="after">
+    <text class="code label r r1" x="480" y="146">Context:</text>
+    <text class="code r r2" x="480" y="166"><tspan class="fixed">The</tspan> login <tspan class="fixed">button</tspan> <tspan class="fixed">doesn't</tspan> work in</text>
+    <text class="code r r2" x="480" y="186"><tspan class="lock">src/auth/login.ts</tspan>, the page is blank after <tspan class="fixed">I</tspan></text>
+    <text class="code r r2" x="480" y="206">sign in.</text>
+    <text class="code label r r3" x="480" y="234">Goal:</text>
+    <text class="code r r4" x="480" y="254">Fix it.</text>
+    <text class="code label r r5" x="480" y="282">Constraints:</text>
+    <text class="code r r5" x="480" y="302">- <tspan class="fixed">Don't</tspan> change the session cookie.</text>
+    <text class="code label r r6" x="480" y="330">Expected result:</text>
+    <text class="code r r7" x="480" y="350">- It should open the <tspan class="fixed">dashboard</tspan>.</text>
+  </g>
+
+  <!-- What changed, and what you can do with the result -->
+  <g class="chg">
+    <text class="ui" x="24" y="408">What changed</text>
+    <text class="small" x="24" y="430">• Corrected 2 spellings: buton → button, dashbord → dashboard</text>
+    <text class="small" x="24" y="450">• Wrote out 4 contractions and shorthand words</text>
+    <text class="small" x="24" y="470">• Grouped your sentences under context, goal, constraints, expected result, without rewording them</text>
+  </g>
+  <g class="btn"><rect x="600" y="394" width="62" height="28" rx="6" /><text x="631" y="413" text-anchor="middle">Copy</text></g>
+  <g class="btn alt"><rect x="670" y="394" width="118" height="28" rx="6" /><text x="729" y="413" text-anchor="middle">Replace selection</text></g>
+  <g class="btn alt"><rect x="796" y="394" width="80" height="28" rx="6" /><text x="836" y="413" text-anchor="middle">Terminal</text></g>
+</svg>
