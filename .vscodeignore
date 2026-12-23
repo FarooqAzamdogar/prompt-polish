@@ -1,0 +1,7 @@
+**
+!dist/extension.js
+!media/**
+!data/**
+!package.json
+!README.md
+!LICENSE

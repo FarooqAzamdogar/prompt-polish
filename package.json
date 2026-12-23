@@ -1,0 +1,333 @@
+{
+  "name": "promptpolish",
+  "displayName": "PromptPolish",
+  "description": "Turn a rough, typo-ridden prompt into a clear one your AI coding agent can follow.",
+  "version": "0.1.0",
+  "publisher": "promptpolish",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FarooqAzamdogar/prompt-polish.git"
+  },
+  "private": true,
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "AI",
+    "Other"
+  ],
+  "keywords": [
+    "prompt",
+    "ai",
+    "claude",
+    "codex",
+    "copilot",
+    "cursor"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "promptPolish.improve",
+        "title": "Improve Prompt",
+        "category": "PromptPolish"
+      },
+      {
+        "command": "promptPolish.setApiKey",
+        "title": "Set or Replace API Key",
+        "category": "PromptPolish"
+      },
+      {
+        "command": "promptPolish.clearApiKey",
+        "title": "Remove API Key",
+        "category": "PromptPolish"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "promptPolish.improve",
+        "key": "ctrl+alt+p",
+        "mac": "cmd+alt+p"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "promptPolish.improve",
+          "when": "editorHasSelection",
+          "group": "1_modification@90"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "promptPolish",
+          "title": "PromptPolish",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "promptPolish": [
+        {
+          "type": "webview",
+          "id": "promptPolish.panel",
+          "name": "PromptPolish"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "PromptPolish",
+      "properties": {
+        "promptPolish.mode": {
+          "type": "string",
+          "enum": [
+            "fix",
+            "improve",
+            "detailed"
+          ],
+          "enumItemLabels": [
+            "Fix only",
+            "Improve",
+            "Detailed"
+          ],
+          "enumDescriptions": [
+            "Correct spelling, grammar, and punctuation. No restructuring.",
+            "Fix the text and organize it into goal, context, requirements, constraints, and expected result.",
+            "Like Improve, with numbered steps and acceptance criteria."
+          ],
+          "default": "improve",
+          "description": "How much PromptPolish changes your prompt."
+        },
+        "promptPolish.outputFormat": {
+          "type": "string",
+          "enum": [
+            "plain",
+            "markdown",
+            "xml"
+          ],
+          "enumItemLabels": [
+            "Plain labels",
+            "Markdown headings",
+            "XML tags"
+          ],
+          "enumDescriptions": [
+            "Sections start with a plain label such as \"Context:\". Reads well everywhere.",
+            "Sections start with a Markdown heading such as \"## Context\". OpenAI's prompt guide recommends Markdown headings to mark sections.",
+            "Sections are wrapped in tags such as <context> ... </context>. Anthropic's prompt guide recommends XML tags to separate the parts of a prompt."
+          ],
+          "default": "plain",
+          "description": "How the labelled parts of a prompt are written in Improve and Detailed mode. It changes the labels only, never the words inside them. Fix only mode adds no labels."
+        },
+        "promptPolish.provider": {
+          "type": "string",
+          "enum": [
+            "offline",
+            "auto",
+            "anthropic",
+            "openai",
+            "vscode-lm"
+          ],
+          "enumItemLabels": [
+            "Built-in (no AI)",
+            "Automatic",
+            "Anthropic",
+            "OpenAI",
+            "Editor language model"
+          ],
+          "enumDescriptions": [
+            "The built-in engine: a spelling corrector and sentence rules that run on this computer. No key, no cost, and nothing is sent anywhere. It fixes English mechanics and groups sentences; it does not understand or reword the prompt.",
+            "Use the Anthropic key if one is set, otherwise the OpenAI key if one is set, otherwise a local model server if the OpenAI base URL points at this computer, otherwise the editor's built-in language models, otherwise the built-in engine. The panel always shows which one was used.",
+            "Anthropic API with your own key.",
+            "OpenAI API with your own key, or a local OpenAI-compatible server (see the OpenAI base URL setting), which needs no key.",
+            "The editor's built-in Language Model API (for example GitHub Copilot models in VS Code). Not available in every editor."
+          ],
+          "default": "offline",
+          "description": "What rewrites your prompts. The default is the built-in engine, which sends nothing. If you choose an LLM, the prompt you improve is sent only to that provider, which may charge you for usage."
+        },
+        "promptPolish.anthropic.model": {
+          "type": "string",
+          "default": "claude-opus-5-5",
+          "description": "Anthropic model ID, for example claude-opus-5-5, claude-sonnet-5-5, or claude-haiku-5-5."
+        },
+        "promptPolish.anthropic.modelByMode": {
+          "type": "object",
+          "scope": "application",
+          "additionalProperties": false,
+          "properties": {
+            "fix": {
+              "type": "string"
+            },
+            "improve": {
+              "type": "string"
+            },
+            "detailed": {
+              "type": "string"
+            }
+          },
+          "default": {},
+          "markdownDescription": "Optional: a different Anthropic model for some modes. For example `{ \"fix\": \"claude-haiku-5-5\" }` uses a cheaper model for Fix only and the main model for the rest. A mode that is not listed uses the Anthropic model setting."
+        },
+        "promptPolish.anthropic.effort": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "default"
+          ],
+          "default": "low",
+          "markdownDescription": "How much the Anthropic model thinks before rewriting. `low` is fastest. Choose `default` to leave the setting out of the request, which older models that reject it need."
+        },
+        "promptPolish.openai.model": {
+          "type": "string",
+          "default": "gpt-5",
+          "description": "OpenAI model ID. It must support structured output (JSON schema). Check the OpenAI model list for the IDs your account can use."
+        },
+        "promptPolish.openai.modelByMode": {
+          "type": "object",
+          "scope": "application",
+          "additionalProperties": false,
+          "properties": {
+            "fix": {
+              "type": "string"
+            },
+            "improve": {
+              "type": "string"
+            },
+            "detailed": {
+              "type": "string"
+            }
+          },
+          "default": {},
+          "markdownDescription": "Optional: a different OpenAI (or local) model for some modes, in the same form as the Anthropic setting. A mode that is not listed uses the OpenAI model setting."
+        },
+        "promptPolish.openai.baseUrl": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Optional base URL for an OpenAI-compatible endpoint. Leave empty for `https://api.openai.com/v1`. Your prompt is sent to this address. For a model running on this computer, use its local address, for example `http://localhost:11434/v1` (Ollama) or `http://localhost:1234/v1` (LM Studio): no API key is needed for `localhost` or `127.0.0.1`. Set the OpenAI model setting to a model that server has.",
+          "scope": "application"
+        },
+        "promptPolish.vscodeLm.family": {
+          "type": "string",
+          "default": "",
+          "description": "Model family to request from the editor's Language Model API, for example gpt-4o. Leave empty to use the first model available."
+        },
+        "promptPolish.protectedTerms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "maxItems": 200,
+          "default": [],
+          "markdownDescription": "Words or phrases the rewrite must never change, such as product names or internal identifiers. Matching is exact and case-sensitive. Each one is locked the same way code and file paths are: a rewrite that alters one is rejected."
+        },
+        "promptPolish.history.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Keep the last 10 rewrites of this session in the panel so you can reopen them. They are held in memory only, never written to disk, and are cleared when the window closes."
+        },
+        "promptPolish.pricing.inputPerMillion": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "markdownDescription": "Price of input tokens for your model, in US dollars per million tokens. Set this together with the output price to see a cost estimate for models PromptPolish has no built-in price for. Leave both at `0` to use the built-in prices, which exist for current Anthropic models only."
+        },
+        "promptPolish.pricing.outputPerMillion": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "markdownDescription": "Price of output tokens for your model, in US dollars per million tokens. See the input price setting."
+        },
+        "promptPolish.secretCheck.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Before a prompt is sent to an LLM provider, check it on this computer for text that looks like a password, API key or token, and ask what to do. Not needed for the built-in engine or a local model, which send nothing off this computer."
+        },
+        "promptPolish.promptCheck.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show tips and a checklist for your prompt while you type, such as a missing error message. The check runs on this computer; nothing is sent."
+        },
+        "promptPolish.context.activeFile": {
+          "type": "boolean",
+          "scope": "application",
+          "default": false,
+          "description": "Send the name and language of the file open in the editor along with the prompt, so a rewrite can name the file when you write \"this file\". Only the file name and language are sent, never the file's contents or its folder. Off by default. Not used by the built-in engine."
+        },
+        "promptPolish.customInstructions": {
+          "type": "string",
+          "scope": "application",
+          "editPresentation": "multilineText",
+          "maxLength": 2000,
+          "default": "",
+          "markdownDescription": "Your own standing instructions for every LLM rewrite, for example `Write for Claude Code. Keep prompts under 120 words.` They shape how the rewrite is written and cannot switch off the checks that protect code and meaning. This setting can only be set in your user settings, not by a project. Not used by the built-in engine."
+        }
+      }
+    },
+    "languageModelTools": [
+      {
+        "name": "polish_prompt",
+        "displayName": "Polish Prompt",
+        "toolReferenceName": "polishPrompt",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(sparkle)",
+        "userDescription": "Rewrite a rough prompt into a clear one without changing what it asks for.",
+        "modelDescription": "Rewrites a rough, typo-ridden prompt that the user wrote for an AI coding agent into a clear prompt, without changing its meaning or adding requirements. Use it only when the user explicitly asks to polish, improve, clean up or fix a prompt. Pass the user's prompt text exactly as they wrote it. The result is the improved prompt plus a short list of changes; show it to the user and do not act on it yourself.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "prompt": {
+              "type": "string",
+              "description": "The rough prompt, exactly as the user wrote it."
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "fix",
+                "improve",
+                "detailed"
+              ],
+              "description": "fix: spelling and grammar only. improve: also organize the prompt. detailed: add steps and acceptance criteria. Omit to use the user's configured mode."
+            }
+          },
+          "required": [
+            "prompt"
+          ]
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "lint:setup": "npm ci --prefix tools/lint",
+    "lint": "node tools/lint/node_modules/eslint/bin/eslint.js --config tools/lint/eslint.config.mjs --max-warnings 0 .",
+    "test": "node tools/test.cjs",
+    "test:integration": "npm run compile && node tests/integration/run.cjs",
+    "eval": "esbuild evals/run.ts --bundle --platform=node --format=cjs --outfile=out/eval.cjs --log-level=warning && node out/eval.cjs",
+    "check": "npm run typecheck && npm run lint && npm test && npm run compile",
+    "verify": "npm run check && npm run test:integration && npm run package",
+    "vscode:prepublish": "npm run typecheck && node esbuild.mjs --production",
+    "package": "vsce package --no-rewrite-relative-links",
+    "site": "node website/build.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.24.0",
+    "openai": "7.80.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/vscode": "1.100",
+    "@vscode/test-electron": "^4.0.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
