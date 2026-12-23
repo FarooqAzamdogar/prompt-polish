@@ -1,18 +1,19 @@
 # Requirements and evidence
 
-Status as of 23 December 2026, build 0.1.0. PASS means the behaviour was observed in a test run on this build. NOT RUN means the code exists but was not exercised. BLOCKED means it could not be run on the build machine.
+Status as of 24 December 2026, build 0.2.0. PASS means the behaviour was observed in a test run on this build. NOT RUN means the code exists but was not exercised. BLOCKED means it could not be run on the build machine.
 
 Commands used, all exit code 0:
 
 ```text
 npx tsc --noEmit                     type-check
-npx vitest run                       1,151 unit tests in 13 files
-node tests/integration/run.cjs       34 extension-host tests, VS Code 1.151.1, Windows 11
+npx vitest run                       1,436 unit tests in 16 files
+node tests/integration/run.cjs       43 extension-host tests, VS Code 1.151.1, Windows 11
+node tools/mcp-check/check.mjs       MCP server against the official MCP client library 1.32.3
 npm run eval -- offline              built-in engine on the 30-case corpus
 npm run eval -- score evals/replies  30 model replies scored
-npm run package                      promptpolish-0.1.0.vsix
+npm run package                      promptpolish-0.2.0.vsix
 code --install-extension ...         installed into a temporary profile
-node website/build.mjs               6 pages
+npm run site                         6 pages (website/build.ts)
 ```
 
 ## Extension
@@ -61,8 +62,8 @@ node website/build.mjs               6 pages
 
 | Requirement | Status | Evidence |
 |---|---|---|
-| VSIX builds; contents checked | PASS | 9 files: manifest, README, LICENSE, `dist/extension.js`, 3 media files, plus package metadata |
-| VSIX installs in VS Code | PASS | Installed into a temporary profile as `promptpolish.promptpolish@0.1.0` |
+| VSIX builds; contents checked | PASS | 12 files: manifest, README (without its SVG pictures), LICENSE, `dist/extension.js`, `dist/mcp.js`, the word list and its notice, 3 media files, plus package metadata. The MCP server was run once from inside the unpacked package |
+| VSIX installs in VS Code | PASS | Installed into a temporary profile as `promptpolish.promptpolish@0.2.0` |
 | VSIX installs and runs in Cursor | BLOCKED | Cursor not installed |
 | macOS and Linux | NOT RUN | |
 | CI | NOT RUN | `.github/workflows/ci.yml` is manual-only (`workflow_dispatch`) so pushes use no GitHub Actions minutes; never executed. The same steps run locally with `npm run verify` |
@@ -127,3 +128,49 @@ Sources for these features: open-source prompt improvers and prompt linters, off
 | Add the open file's path and errors | PASS | Editor test sets real diagnostics on a document and checks the added text, that hints and file contents are left out, and that a file outside the project is named without its folder |
 | New tips: emphasis, repeated sentence, unfilled blank | PASS as heuristics | Unit tests with look-alikes that must stay quiet |
 | New panel parts seen by a person | NOT RUN | The checklist card, Layout box, Save button, saved list and Add buttons were exercised through the test API only |
+
+## Added on 24 December 2026
+
+The features below were ranked in the 23 December survey of similar tools and left out of the first pass. One group was left out again on purpose: gathering context without being asked (chat history, a Git diff, a scan of the code base), which the owner's brief rules out. What was built instead adds context only when a button is pressed.
+
+| Feature | Status | Evidence |
+|---|---|---|
+| Templates for eight kinds of task | PASS | Unit: each template is recognised as its task, a filled one scores 100, empty lines are dropped, existing text is kept. Editor: "starts from a template and adds standing instructions the user chose" |
+| Standing instructions | PASS | Unit: each line is added once, sorted as an instruction, and comes back word for word. Editor: same test |
+| Add selected code, picked files, Git changes | PASS | Unit: formatting, limits, fences, every reference style through all three modes. Editor: two tests, one against a real throwaway Git repository through the editor's Git extension |
+| File reference style (`@path`, `#file:path`) | PASS (text produced) | Unit and editor tests. Whether each agent treats the text as a mention was not tried in the agents |
+| File path check with a suggestion | PASS | Unit: 14 path-finding cases, 7 texts where nothing must be found, suggestions only when one name is close, only folders on the way are listed. Editor: "points out a file path that is not in the project and suggests the real one", including the off switch |
+| Saved prompts: pin, backup, import | PASS (logic) | Unit and editor tests through the test interface, with a real file. The file dialogs were not opened |
+| Export as a command file | PASS (file written) / NOT RUN (in the tools) | Unit: exact file contents for the five kinds, YAML and TOML escaping. Editor: files written to a temporary folder, no overwrite unless told, refused for text that looks like a secret. The files were not run in Claude Code, Copilot, Codex or Gemini CLI |
+| MCP server | PASS against the official client library / NOT RUN in Claude Code or Cursor | Unit: protocol handling, error codes, line framing. `npm run test:mcp`: connect, list, call, errors. Also run once from inside the unpacked package |
+| Four new tips | PASS as heuristics | Unit tests with look-alikes that must stay quiet |
+| Before-and-after score | Not built | The checklist score cannot honestly rise from a rewrite, because the rewrite never adds content. The score rises when the author fills in what is missing |
+| Model arena, editable meta-prompt, automatic context | Not built | The first two need an LLM and add little to a tool whose default has none; the third is ruled out by the brief |
+
+### The built-in engine after an adversarial test pass
+
+A test agent ran 516 realistic prompts, about 1,420 single words and 22 timing inputs through the engine and reported 15 groups of defects.
+
+| Finding | Status | Evidence |
+|---|---|---|
+| Negations dropped ("musnt" to "must", curly apostrophes) | FIXED | `regressions.test.ts`: 11 exact cases, 15 misspelt contractions that must keep their "not" |
+| Tool names and coined words "corrected" | FIXED for the cases found | 0 corrections offered for the tool-name list and 40 coined words; 36 everyday typos still corrected. On a 192-typo list the corrector gets 163 right, as before |
+| Author's headings deleted | FIXED | 4 texts kept whole |
+| Symptoms filed as criteria or constraints | FIXED for the cases found | 11 sentence cases, 5 whole prompts |
+| Unfenced code altered | FIXED for whole lines that look like code | 11 exact cases, a pasted snippet and a command list through all three modes, 8 ordinary sentences that must not be taken for code |
+| Plain layout unstable when polished again | FIXED | 3 prompts in both modes |
+| Wrong-word rules on correct text | FIXED for the cases found | 15 texts unchanged, 9 still fixed |
+| List item reworded | FIXED | 4 prompts |
+| Quoted text and typo-as-subject changed | FIXED | Straight and curly quotes, 3 cases |
+| Shorter removed content | FIXED | 10 cases |
+| Literal punctuation glued | FIXED | 6 cases |
+| Checklist and tip false alarms | FIXED for the cases found | 10 task guesses, 5 tip cases |
+| Quadratic time on one long line and on many mid-line fences | FIXED | 2 timing tests |
+| "handlr" becomes "handle", not "handler" | OPEN | Both are one slip away; the engine picks the more common word. It is listed under What changed |
+| False-fix rate on real prompts | UNKNOWN | Every test sentence was written for the tests. The fixes above cover the cases found, not the class |
+
+| Item | Status | Evidence |
+|---|---|---|
+| README animations | PASS (rendered) | Two SVG files, rendered in headless Chrome at four points of the loop and with reduced motion. A unit test checks that the text shown is the engine's real output. Not viewed on github.com before pushing |
+| Website in TypeScript with animations | PASS (build, type-check, lint) / PARTLY SEEN | Built to 6 pages and opened in headless Chrome by a sub-agent: no console errors, no requests off the local server, light and dark, reduced motion, scripts off, 390px width. Still frames only; nobody watched the motion in real time. Firefox and Safari not tried |
+| New panel parts seen by a person | NOT RUN | The new buttons and the saved-prompt search were exercised through the test interface only |

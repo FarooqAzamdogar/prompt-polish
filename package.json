@@ -1,8 +1,8 @@
 {
   "name": "promptpolish",
   "displayName": "PromptPolish",
-  "description": "Turn a rough, typo-ridden prompt into a clear one your AI coding agent can follow.",
-  "version": "0.1.0",
+  "description": "Prompt improver for AI coding agents: fixes typos and wrong words in a rough prompt and organizes it for Claude Code, Codex, Copilot Chat and Cursor. Works offline with no API key.",
+  "version": "0.2.0",
   "publisher": "promptpolish",
   "license": "MIT",
   "repository": {
@@ -19,11 +19,20 @@
   ],
   "keywords": [
     "prompt",
+    "prompt improver",
+    "prompt enhancer",
+    "prompt optimizer",
+    "prompt engineering",
     "ai",
     "claude",
+    "claude code",
     "codex",
     "copilot",
-    "cursor"
+    "cursor",
+    "spell check",
+    "grammar",
+    "offline",
+    "mcp"
   ],
   "main": "./dist/extension.js",
   "activationEvents": [],
@@ -32,6 +41,26 @@
       {
         "command": "promptPolish.improve",
         "title": "Improve Prompt",
+        "category": "PromptPolish"
+      },
+      {
+        "command": "promptPolish.useTemplate",
+        "title": "Start from a Template",
+        "category": "PromptPolish"
+      },
+      {
+        "command": "promptPolish.exportLibrary",
+        "title": "Back Up Saved Prompts to a File",
+        "category": "PromptPolish"
+      },
+      {
+        "command": "promptPolish.importLibrary",
+        "title": "Import Saved Prompts from a File",
+        "category": "PromptPolish"
+      },
+      {
+        "command": "promptPolish.copyMcpSetup",
+        "title": "Copy MCP Server Setup",
         "category": "PromptPolish"
       },
       {
@@ -121,6 +150,26 @@
           ],
           "default": "plain",
           "description": "How the labelled parts of a prompt are written in Improve and Detailed mode. It changes the labels only, never the words inside them. Fix only mode adds no labels."
+        },
+        "promptPolish.fileReference": {
+          "type": "string",
+          "enum": [
+            "plain",
+            "at",
+            "hash"
+          ],
+          "enumItemLabels": [
+            "Path in backticks",
+            "@path",
+            "#file:path"
+          ],
+          "enumDescriptions": [
+            "File: `src/app.ts`. Reads well everywhere.",
+            "@src/app.ts, the file mention used by Claude Code, Codex, Cursor and Gemini CLI.",
+            "#file:src/app.ts, the file mention used by Copilot Chat in VS Code."
+          ],
+          "default": "plain",
+          "description": "How a file is written when you add it to your prompt with one of the Add buttons. A path with a space in it is always written in backticks."
         },
         "promptPolish.provider": {
           "type": "string",
@@ -253,6 +302,11 @@
           "default": true,
           "description": "Show tips and a checklist for your prompt while you type, such as a missing error message. The check runs on this computer; nothing is sent."
         },
+        "promptPolish.promptCheck.paths": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check whether the file paths you name in a prompt exist in the open project, and point out one that does not. Only the paths you typed are looked up, and only whether they exist; no file is opened and nothing is sent. Needs the tips setting above to be on."
+        },
         "promptPolish.context.activeFile": {
           "type": "boolean",
           "scope": "application",
@@ -312,10 +366,12 @@
     "test:integration": "npm run compile && node tests/integration/run.cjs",
     "eval": "esbuild evals/run.ts --bundle --platform=node --format=cjs --outfile=out/eval.cjs --log-level=warning && node out/eval.cjs",
     "check": "npm run typecheck && npm run lint && npm test && npm run compile",
-    "verify": "npm run check && npm run test:integration && npm run package",
+    "verify": "npm run check && npm run test:integration && node tools/mcp-check/check.mjs && npm run package",
     "vscode:prepublish": "npm run typecheck && node esbuild.mjs --production",
-    "package": "vsce package --no-rewrite-relative-links",
-    "site": "node website/build.mjs"
+    "package": "node tools/package-readme.cjs && vsce package --no-rewrite-relative-links --readme-path out/README.vsix.md",
+    "site": "esbuild website/build.ts --bundle --platform=node --format=esm --packages=external --outfile=out/site-build.mjs --log-level=warning && node out/site-build.mjs",
+    "mcp:setup": "npm ci --prefix tools/mcp-check",
+    "test:mcp": "npm run compile && node tools/mcp-check/check.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.24.0",
@@ -329,5 +385,9 @@
     "esbuild": "^0.28.2",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
+  },
+  "homepage": "https://github.com/FarooqAzamdogar/prompt-polish#readme",
+  "bugs": {
+    "url": "https://github.com/FarooqAzamdogar/prompt-polish/issues"
   }
 }

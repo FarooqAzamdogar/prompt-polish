@@ -1,6 +1,47 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.2.0 (24 December 2026)
+
+### Added
+
+- **Templates** for eight kinds of task (bug fix, new feature, refactor, tests, review, explanation, performance, migration): labelled lines to fill in, with empty ones dropped from the rewrite. In the panel and as **PromptPolish: Start from a Template**.
+- **Standing instructions** you tick and add as ordinary sentences: plan first, ask instead of assuming, reproduce first, smallest change, no new dependencies, follow the project, run the tests, show the evidence, explain the change.
+- **More to add with one press:** the selected code as a fenced block, the paths of files you pick, and the Git branch with the names of changed files (names only).
+- `promptPolish.fileReference`: write an added file as a path in backticks, as `@path` or as `#file:path`.
+- **File path check:** a relative path you name that does not exist in the open project is pointed out, with the real path suggested when exactly one name is close. `promptPolish.promptCheck.paths` turns it off.
+- **Saved prompts:** pin, search, back up to a file and import from one.
+- **Export as file:** write a prompt as a Claude Code skill, a Copilot prompt file, a Codex skill, a Gemini CLI command or plain Markdown.
+- **MCP server** (`dist/mcp.js`) with `polish_prompt` and `check_prompt`, always on the built-in engine, and **PromptPolish: Copy MCP Server Setup** for Claude Code, Cursor and VS Code.
+- Four more tips: a code block that is never closed, two wishes that contradict each other, a prompt that mostly says what not to do, and unsure wording.
+- README animations, and a website rewritten in TypeScript with an animated walk-through.
+
+### Fixed in the built-in engine
+
+An adversarial test pass on 24 December 2026 ran 516 prompts and found 15 groups of defects. Each case is now a test in `tests/unit/regressions.test.ts`.
+
+- **A "not" could be lost.** "musnt" became "must" and "dosnt" became "dost". Contractions typed without the apostrophe and with a slip in them are now recognised, and a contraction with a curly apostrophe is left as typed.
+- **Tool names and coined words were "corrected".** "sudo" became "sud", "denylist" became "dentist", "deduplicate" became "duplicate". Words built from known parts, short unknown words and about 1,000 more tool names and developer words are now left alone. The corrector still fixes the same share of a 192-typo test list as before (163).
+- **A heading with its text on the next line was deleted** ("Expected result:" above a sentence). Only a label with nothing under it is dropped now.
+- **Symptoms were filed as acceptance criteria or constraints** ("The result is NaN.", "No errors in the console."). The sentence sorter's cues are narrower, and a plain statement about the program is background wherever it stands.
+- **Code typed without backticks was altered:** "git add ." gained a capital and lost its space, "npm i" became "npm I", YAML keys were capitalised, pasted source lines were joined and sorted as sentences. Lines that look like code are now set aside whole, and text after a code fence that never closes is left alone.
+- **The plain layout was not stable:** polishing its own output again mangled the labels. A prompt with labels on their own lines is now left in that order.
+- **Wrong-word rules fired on correct text:** "its not null constraint", "your not found page", "not to long" (a type), "load more older messages", "the feedbacks table", "wrong in details", "should except the generated folder".
+- **A list item could lose a word:** "Next page button does nothing" became "Page button does nothing".
+- **Doubled-word removal ignored capitals:** "a A/B test", "in a a tag".
+- **Quoted text was corrected**, and so was a typo that the sentence was about ("rename recieve to receive").
+- **Shorter removed content:** "do you know why", "hey cursor position jumps", "the sort of the table".
+- **Literal punctuation was glued:** "split on , and trim", "id,name,email".
+- A prompt full of typos was sometimes taken for another language and returned unchanged.
+- Checklist and tips: "add error handling" is no longer a bug report, "port 8080" and "switch to dark mode" are no longer migrations, "fill in the form" is no longer an unfilled blank, and SQL keywords in capitals are no longer shouting. Terse English ("fix login redirect loop") now gets a checklist.
+- Speed: one very long line no longer takes seconds to punctuate.
+
+### Changed
+
+- "wat" is corrected to "what" except where it names the WebAssembly text format.
+- The packaged extension carries a copy of the README without its animations, because the packager does not accept SVG images.
+- The in-editor tests now open a small throwaway project, so the tests that look at files and Git have something to look at.
+
+## 0.1.0 (23 December 2026)
 
 First build.
 

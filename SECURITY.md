@@ -66,6 +66,32 @@ Saving is the one place PromptPolish writes a prompt to disk, and it happens onl
 
 **Its path** and **Its errors** act only when you press them. **Its errors** copies the errors and warnings the editor already shows for the file in front of you; PromptPolish does not read the file. **Its path** adds the path relative to the project, or the bare file name for a file outside the project, so a folder name from elsewhere on your disk is not added. What is added appears in your prompt, where you can see and edit it, and is sent only if you then improve the prompt with an LLM provider.
 
+## What the Add buttons and the path check read
+
+Each of these runs only when you press its button, and what it adds is put into the prompt box, where you can see and remove it before anything else happens.
+
+- **Selected code** reads the text you selected in the editor. A selection over 8,000 characters is refused.
+- **Files…** adds the paths of the files you pick in the file dialog. The files are not opened.
+- **Git changes** asks the editor's built-in Git extension for the branch name and the names of files with uncommitted changes. No file contents and no diff are read.
+
+The **file path check** is the one thing that looks at the project without a button press. When a project is open and you name a relative path in your prompt, such as `src/app.ts`, PromptPolish asks the editor whether that path exists. If it does not, it lists the names in the nearest existing folder on the way to that path, to suggest the name you probably meant. It looks up only paths you typed, never opens a file, ignores absolute paths and paths that climb out of the project, and sends nothing. `promptPolish.promptCheck.paths` turns it off.
+
+## Backup, import and export
+
+- **Back up to a file…** writes your saved prompts as plain JSON to the file you choose.
+- **Import from a file…** reads the one file you choose, at most 8 MB, and adds its prompts. It never changes or removes a prompt you already have.
+- **Export as file…** writes one prompt as a command file. You confirm the file before it is written, and an existing file is replaced only if you say so. A command file is plain text and is usually committed with the project, so PromptPolish asks first when the text looks like it contains a password, key or token.
+
+## The MCP server
+
+`dist/mcp.js` is a separate program that an MCP client (Claude Code, Cursor, VS Code) starts and talks to over its standard input and output. It is not started by the extension, and nothing connects to it unless you add it to a client yourself.
+
+- It uses the built-in engine only. It makes no network request, whatever provider the editor is set to.
+- It opens one file, the bundled English word list. It writes no file.
+- It logs nothing about the prompts it handles. An error it reports never contains the prompt.
+- A single message over 4 million characters is dropped.
+- The prompt it receives comes from the client, which may be a model acting on your behalf. The result is text for you to read; the server runs nothing.
+
 ## Settings a project cannot change
 
 `promptPolish.openai.baseUrl`, the per-mode model settings, `promptPolish.customInstructions` and `promptPolish.context.activeFile` are read from your user settings only. A repository's own `.vscode/settings.json` cannot point your prompts and API key at another server, add instructions to your rewrites, or switch on file context.

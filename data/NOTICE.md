@@ -42,3 +42,15 @@ some test sentences as counter-examples, from these open-source projects:
   phrases have a safe shorter form.
 - The Microsoft style for Vale (https://github.com/errata-ai/Microsoft), MIT
   License: wordy phrases and their shorter form.
+
+## Tool names and developer words
+
+The list of tool names and developer words in `src/offline/techWords.ts` was
+written for this project. It is not taken from another project's word list.
+
+## Templates and standing instructions
+
+The task templates and the standing instructions follow the advice in the
+agent vendors' own guides (Claude Code best practices, the Codex prompting
+guide, Cursor's agent guide, GitHub Copilot's prompt engineering page). The
+wording is this project's own; no text was copied.

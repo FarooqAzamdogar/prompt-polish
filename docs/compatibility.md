@@ -6,7 +6,7 @@ Accessed and tested on 22 December 2026. "Verified" means the behaviour was obse
 
 | Host | Version | OS | Evidence | Result |
 |---|---|---|---|---|
-| VS Code | 1.151.1 | Windows 11 Pro 10.0.26300 | `npm run test:integration` with `VSCODE_EXECUTABLE` set to the installed editor, throwaway profile | 34/34 pass |
+| VS Code | 1.151.1 | Windows 11 Pro 10.0.26300 | `npm run test:integration` with `VSCODE_EXECUTABLE` set to the installed editor, throwaway profile | 43/43 pass (24 December 2026) |
 | Cursor | not installed | | | NOT RUN |
 
 `engines.vscode` is `^1.100.0`. The newest API used, language model tools, needs 1.95. 1.100 was chosen because it is what the official samples target and it sits below Cursor's reported base versions. It has been type-checked against `@types/vscode` 1.100 and run on 1.151.1 only. It has not been run on 1.100 itself.
@@ -66,3 +66,30 @@ To test in Cursor: install the same `.vsix`, run **PromptPolish: Improve Prompt*
 | OpenAI | `openai` 7.80.0 | `chat.completions.create` with `stream: true` and `response_format` JSON schema | Type-checked and unit tested with a fake client. No live request |
 
 The default OpenAI model ID (`gpt-5`) was not checked against a live account. Set `promptPolish.openai.model` to a model your account offers.
+
+## MCP server
+
+| Item | Value |
+|---|---|
+| Protocol versions the server answers | 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05 |
+| Transport | stdio, one JSON-RPC message per line |
+| Checked against | `@modelcontextprotocol/sdk` 1.32.3 client, on Node.js 26.13, Windows 11, 24 December 2026 (`npm run test:mcp`) |
+| Result | Pass: initialize, ping, tools/list, both tools, a tool error, an unknown tool, an unsupported method |
+| Claude Code, Cursor, VS Code as clients | Not run. The setup text for each (`claude mcp add`, `.cursor/mcp.json`, `.vscode/mcp.json`) is written from their documentation and was not tried in them |
+
+The server is hand-written rather than built on the SDK, so the extension has no MCP dependency. The SDK is installed only under `tools/mcp-check` for this check.
+
+## Git
+
+**Git changes** uses the API of the editor's built-in Git extension (`vscode.git`, `getAPI(1)`): the repository's `rootUri`, `state.HEAD.name` and the `uri` of each entry in `indexChanges`, `workingTreeChanges`, `mergeChanges` and `untrackedChanges`. Tested in VS Code 1.151.1 against a throwaway repository. Where that extension is missing or disabled, the button reports that no repository was found.
+
+## Exported command files
+
+Written from each tool's documentation as read on 23 December 2026 by a research agent; not run in the tools.
+
+| Kind | Path | Front matter written |
+|---|---|---|
+| Claude Code skill | `.claude/skills/<name>/SKILL.md` | `description` |
+| Copilot prompt file | `.github/prompts/<name>.prompt.md` | `description`. The page describing these files says the harness that runs them is deprecated, with removal planned for February 2027 |
+| Codex skill | `.agents/skills/<name>/SKILL.md` | `name`, `description` |
+| Gemini CLI command | `.gemini/commands/<name>.toml` | `description`, `prompt` |
