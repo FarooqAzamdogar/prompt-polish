@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 (24 December 2026)
+
+- **A logo:** a prompt mark above a line that starts rough and comes out straight. It is the extension's icon, the website's icon and header mark, and the picture at the top of the README. The activity-bar icon is the same mark in one colour.
+- **The website is live** at https://prompt-polish-vscode.netlify.app, with a picture for link previews. `netlify.toml` holds the build command and the security headers.
+- `tools/render-art.cjs` redraws the PNG pictures from their SVG sources.
+
 ## 0.2.0 (24 December 2026)
 
 ### Added

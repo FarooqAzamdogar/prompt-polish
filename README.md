@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="media/icon.svg" width="72" height="72" alt="">
+<img src="media/logo.svg" width="96" height="96" alt="PromptPolish logo: a prompt mark above a line that starts rough and comes out straight">
 
 # PromptPolish
 
@@ -10,7 +10,7 @@ Fix the typos, wrong words and missing structure in a rough prompt before you se
 Claude Code, Codex, GitHub Copilot Chat, Cursor or Gemini CLI.<br>
 Works offline. No API key. No account. Nothing is sent anywhere.
 
-[Install](#install) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Features](#features) · [Privacy](#how-your-text-is-protected) · [FAQ](#faq)
+[Website](https://prompt-polish-vscode.netlify.app) · [Install](#install) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Features](#features) · [Privacy](#how-your-text-is-protected) · [FAQ](#faq)
 
 <img src="docs/assets/demo.svg" width="900" alt="Animation: a rough prompt with typos is typed into PromptPolish. The file path is locked, six misspelled or shortened words are marked, and the improved prompt appears grouped under Context, Goal, Constraints and Expected result, with a list of what changed and the Copy, Replace selection and Send to terminal buttons.">
 
@@ -32,7 +32,7 @@ PromptPolish sits between your first draft and the agent:
 
 It is one open-source extension (MIT) for VS Code and Cursor. The default is a built-in engine that runs on your computer with fixed rules: no AI model, no key, no cost. If you want a model to reword the prompt, you can switch to your own Anthropic or OpenAI key, a local model, or the models built into your editor.
 
-> **Status: version 0.2.0.** Tested on VS Code 1.151.1 on Windows. Not yet run in Cursor, on macOS or on Linux. The built-in engine is fully tested; the optional LLM providers have not yet made a request to a real Anthropic or OpenAI account. See [Tested compatibility](#tested-compatibility).
+> **Status: version 0.2.1.** Tested on VS Code 1.151.1 on Windows. Not yet run in Cursor, on macOS or on Linux. The built-in engine is fully tested; the optional LLM providers have not yet made a request to a real Anthropic or OpenAI account. See [Tested compatibility](#tested-compatibility).
 
 ## How it works
 
@@ -76,13 +76,13 @@ All 30 test prompts with the built-in engine's output are in [evals/results](eva
 
 PromptPolish is not on a marketplace yet. Install it from a `.vsix` file:
 
-1. Build the file (see [Package a .vsix](#package-a-vsix)), or get `promptpolish-0.2.0.vsix` from whoever built it.
+1. Build the file (see [Package a .vsix](#package-a-vsix)), or get `promptpolish-0.2.1.vsix` from whoever built it.
 2. In VS Code or Cursor, open the Command Palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS), run **Extensions: Install from VSIX...**, and choose the file.
 
    From a terminal, the VS Code equivalent is:
 
    ```bash
-   code --install-extension promptpolish-0.2.0.vsix
+   code --install-extension promptpolish-0.2.1.vsix
    ```
 
 It needs VS Code 1.100 or later, or an editor built on that version or later.
@@ -349,7 +349,7 @@ Your provider's own data retention and pricing policies apply to what you send t
 
 | What | Version | Result |
 |---|---|---|
-| Unit tests | | 1,436 pass, on Windows 11 |
+| Unit tests | | 1,438 pass, on Windows 11 |
 | VS Code, Windows 11 | 1.151.1 | 43 of 43 extension-host tests pass |
 | Built-in engine, 30-prompt corpus | | 30 of 30 accepted, 30 of 30 pass the automatic checks |
 | MCP server | official MCP client library 1.32.3 | Passes: connect, list tools, call both tools, errors |
@@ -393,7 +393,10 @@ npm run test:integration   # downloads VS Code and runs the extension-host tests
 npm run test:mcp           # runs dist/mcp.js against the official MCP client library
 npm run verify             # all of the above, then builds the .vsix
 npm run site               # builds the website into website/dist
+node tools/render-art.cjs  # redraws the PNG icon and link-preview picture from their SVG sources (needs Chrome)
 ```
+
+**The website** is live at https://prompt-polish-vscode.netlify.app. [netlify.toml](netlify.toml) holds its build command and security headers, so Netlify can also build it straight from this repository; that uses Netlify's build minutes, not GitHub Actions.
 
 The linter (ESLint with typescript-eslint) and the MCP client library each have their own `package.json` under `tools/`, so the extension itself depends on neither. The linter needs the TypeScript 5 compiler API, and the extension compiles with TypeScript 7.
 
@@ -419,7 +422,7 @@ npm install
 npm run package
 ```
 
-This writes `promptpolish-0.2.0.vsix` in the project folder. List what is inside it with `npx vsce ls`.
+This writes `promptpolish-0.2.1.vsix` in the project folder. List what is inside it with `npx vsce ls`.
 
 ## Project layout
 
@@ -435,7 +438,7 @@ src/editor/          selection snapshot, terminal guard, comparison view
 src/webview/         sidebar view and its message protocol
 src/chat/            the polish_prompt chat tool
 src/commands/        API key commands
-media/               sidebar script, styles and icon
+media/               sidebar script and styles, the logo, and the icons made from it
 tests/               unit and extension-host tests
 evals/               corpus, runner and results
 tools/               lint setup and the MCP check, each with its own dependencies

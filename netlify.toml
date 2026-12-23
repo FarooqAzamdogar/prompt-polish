@@ -1,0 +1,31 @@
+# Netlify builds and serves the product website from website/.
+# The extension itself is not built or published here.
+#
+# URL is set by Netlify to the site's main address (its *.netlify.app name, or
+# your own domain once you add one). Passing it as SITE_URL makes the build
+# write canonical links, sitemap.xml and robots.txt for that address.
+
+[build]
+  command = "SITE_URL=$URL npm run site"
+  publish = "website/dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# The same policy every page already declares for itself, sent as a header as
+# well, plus the protections that only work as headers. The site loads nothing
+# from anywhere else: no fonts, no scripts, no analytics.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# File names in assets/ do not change between builds, so browsers must check back.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

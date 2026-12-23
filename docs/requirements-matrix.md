@@ -1,17 +1,17 @@
 # Requirements and evidence
 
-Status as of 24 December 2026, build 0.2.0. PASS means the behaviour was observed in a test run on this build. NOT RUN means the code exists but was not exercised. BLOCKED means it could not be run on the build machine.
+Status as of 24 December 2026, build 0.2.1. PASS means the behaviour was observed in a test run on this build. NOT RUN means the code exists but was not exercised. BLOCKED means it could not be run on the build machine.
 
 Commands used, all exit code 0:
 
 ```text
 npx tsc --noEmit                     type-check
-npx vitest run                       1,436 unit tests in 16 files
+npx vitest run                       1,438 unit tests in 16 files
 node tests/integration/run.cjs       43 extension-host tests, VS Code 1.151.1, Windows 11
 node tools/mcp-check/check.mjs       MCP server against the official MCP client library 1.32.3
 npm run eval -- offline              built-in engine on the 30-case corpus
 npm run eval -- score evals/replies  30 model replies scored
-npm run package                      promptpolish-0.2.0.vsix
+npm run package                      promptpolish-0.2.1.vsix
 code --install-extension ...         installed into a temporary profile
 npm run site                         6 pages (website/build.ts)
 ```
@@ -63,7 +63,7 @@ npm run site                         6 pages (website/build.ts)
 | Requirement | Status | Evidence |
 |---|---|---|
 | VSIX builds; contents checked | PASS | 12 files: manifest, README (without its SVG pictures), LICENSE, `dist/extension.js`, `dist/mcp.js`, the word list and its notice, 3 media files, plus package metadata. The MCP server was run once from inside the unpacked package |
-| VSIX installs in VS Code | PASS | Installed into a temporary profile as `promptpolish.promptpolish@0.2.0` |
+| VSIX installs in VS Code | PASS | Installed into a temporary profile as `promptpolish.promptpolish@0.2.1` |
 | VSIX installs and runs in Cursor | BLOCKED | Cursor not installed |
 | macOS and Linux | NOT RUN | |
 | CI | NOT RUN | `.github/workflows/ci.yml` is manual-only (`workflow_dispatch`) so pushes use no GitHub Actions minutes; never executed. The same steps run locally with `npm run verify` |
@@ -174,3 +174,18 @@ A test agent ran 516 realistic prompts, about 1,420 single words and 22 timing i
 | README animations | PASS (rendered) | Two SVG files, rendered in headless Chrome at four points of the loop and with reduced motion. A unit test checks that the text shown is the engine's real output. Not viewed on github.com before pushing |
 | Website in TypeScript with animations | PASS (build, type-check, lint) / PARTLY SEEN | Built to 6 pages and opened in headless Chrome by a sub-agent: no console errors, no requests off the local server, light and dark, reduced motion, scripts off, 390px width. Still frames only; nobody watched the motion in real time. Firefox and Safari not tried |
 | New panel parts seen by a person | NOT RUN | The new buttons and the saved-prompt search were exercised through the test interface only |
+
+## Website deployment and logo (24 December 2026)
+
+| Item | Status | Evidence |
+|---|---|---|
+| Website published | PASS | https://prompt-polish-vscode.netlify.app, deployed with the Netlify command-line tool from a local build. A preview deploy was checked first. All six pages, the assets, `sitemap.xml` and `robots.txt` answer 200; plain http redirects to https |
+| Security headers on the live site | PASS | The response carries the Content-Security-Policy, X-Content-Type-Options, X-Frame-Options, Referrer-Policy and Permissions-Policy set in `netlify.toml`. The home page opened in headless Chrome from Netlify with no script or policy errors |
+| Canonical links, sitemap, robots.txt | PASS | Written for the live address |
+| Builds from a fresh clone | PASS | `npm ci` and `npm run site` in a new clone of the pushed code |
+| Netlify building from the repository | NOT RUN | The project is not linked to the GitHub repository; the site was uploaded from this PC. `netlify.toml` is ready for linking |
+| "Source on GitHub" link | BROKEN for visitors | The repository is private, so the link and the words "open source" on the site are only true once it is made public |
+| Download of the extension from the site | Not offered | There is no public release yet. The site tells visitors to build the .vsix or get it from whoever built it |
+| Logo | PASS (rendered) | `media/logo.svg`, with PNG versions drawn by Chrome. Looked at on light and dark backgrounds at 160, 64, 32 and 16 pixels, in the site header and in the link-preview picture. Not seen in the editor's extension list |
+| Lighthouse, Firefox, Safari, a phone | NOT RUN | |
+
