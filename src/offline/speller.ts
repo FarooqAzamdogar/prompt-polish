@@ -110,6 +110,38 @@ export interface Suggestion {
   rank: number;
 }
 
+/** One word the corrector weighed for a typo. */
+export interface Candidate {
+  word: string;
+  /** How far the typo is from this word; lower means a more likely slip. */
+  cost: number;
+  /** Cost and commonness combined; the lowest wins. */
+  score: number;
+  /** How common the word is: 0 is the most common word in the list. */
+  rank: number;
+}
+
+/**
+ * Why a word was corrected or left alone.
+ * - corrected: one candidate clearly beats the rest.
+ * - known: the word is spelled correctly.
+ * - not-checked: too short, too long, or not plain letters.
+ * - nothing-close: no known word is one or two slips away.
+ * - too-short: four letters or fewer, and not just two swapped letters.
+ * - coined: built from known parts, such as "denylist" or "rerank".
+ * - unlikely: the nearest word is too far or too rare to be what was meant.
+ * - two-fit: two candidates fit about equally well.
+ */
+export type Verdict = 'corrected' | 'known' | 'not-checked' | 'nothing-close' | 'too-short' | 'coined' | 'unlikely' | 'two-fit';
+
+export interface Explanation {
+  word: string;
+  /** Up to five candidates, best first. */
+  candidates: Candidate[];
+  verdict: Verdict;
+  correction?: string;
+}
+
 function substitution(a: string, b: string): number {
   if (a === b) return 0;
   if (NEIGHBOURS.get(a)?.has(b)) return 0.8;
@@ -348,13 +380,21 @@ export class Speller {
     const cached = this.cache.get(word);
     if (cached !== undefined) return cached ?? undefined;
 
+    const { found, oneEdit } = this.collect(word, deep);
+    if (!oneEdit && !deep) return undefined; // not cached: a later deep search may find something
+    const result = this.weigh(word, found, oneEdit).result;
+    this.cache.set(word, result);
+    return result ?? undefined;
+  }
+
+  /** The known words one typing slip away, or, failing that and when `deep`, two slips away. */
+  private collect(word: string, deep: boolean): { found: Set<string>; oneEdit: boolean } {
     const found = new Set<string>();
     edits1(word, (candidate) => {
       if (this.rank.has(candidate)) found.add(candidate);
     });
     const oneEdit = found.size > 0;
-    if (!oneEdit && !deep) return undefined; // not cached: a later deep search may find something
-    if (!oneEdit && word.length >= 5) {
+    if (!oneEdit && deep && word.length >= 5) {
       // Two edits away: generating every such string is slow, so compare against the known
       // words of similar length that start with the same letter instead.
       for (let length = word.length - 2; length <= word.length + 2; length++) {
@@ -365,37 +405,57 @@ export class Speller {
         }
       }
     }
+    return { found, oneEdit };
+  }
 
+  /** Orders the candidates and decides whether the best one is safe to use. */
+  private weigh(word: string, found: ReadonlySet<string>, oneEdit: boolean): { scored: Candidate[]; result: Suggestion | null; verdict: Verdict } {
     const scored = [...found]
       .filter((candidate) => candidate.length >= 2 && !NEVER_SUGGESTED.has(candidate))
-      .map((candidate) => ({ word: candidate, ...this.score(word, candidate) }))
+      .map((candidate) => ({ word: candidate, ...this.score(word, candidate), rank: this.rank.get(candidate) ?? 80_000 }))
       .sort((x, y) => x.score - y.score);
 
-    let result: Suggestion | null = null;
     const best = scored[0];
-    if (best) {
-      const runnerUp = scored[1];
-      const clear = !runnerUp || runnerUp.score - best.score >= 0.5;
-      const rank = this.rank.get(best.word) ?? 80_000;
-      let plausible: boolean;
-      const slip = isSlip(word, best.word);
-      if (word.length <= 4) {
-        // Three or four letters leave little evidence, and short unknown words are usually names of
-        // tools (tty, sse, mmap, sudo). Only two swapped letters, or a missing double, into a very common word.
-        plausible = rank < 3_000 && (isSwap(word, best.word) || (best.word.length === word.length + 1 && isDoubling(word, best.word)));
-      } else if (oneEdit) {
-        // A replaced letter that is neither a neighbouring key nor a vowel mix-up is the least
-        // likely slip, so it needs a longer word behind it. A rare word is only offered for a slip.
-        plausible = (best.cost <= 1 || (word.length >= 7 && best.cost <= 1.3)) && (slip || rank < 30_000);
-      } else {
-        plausible = word.length >= 6 && best.cost <= 2.2 && rank < 20_000;
-      }
-      // A word built from known parts is taken as meant, unless the correction is a plain slip of the
-      // fingers, or one letter away from a very common word ("diffrent" is "different", not "diff" + "rent").
-      if (plausible && !slip && !(oneEdit && rank < 3_000) && this.looksCoined(word)) plausible = false;
-      if (clear && plausible) result = { word: best.word, cost: best.cost, rank };
+    if (!best) return { scored, result: null, verdict: 'nothing-close' };
+    const runnerUp = scored[1];
+    // The margin by which the best candidate must win. At half this margin the corrector turned "respone" into
+    // "respond" and "dosen" into "dozen": a missed typo is harmless, a wrong word is not.
+    // A plain slip of the fingers (two letters swapped, a letter doubled) needs only the smaller margin.
+    const slip = isSlip(word, best.word);
+    const clear = !runnerUp || runnerUp.score - best.score >= (slip ? 0.5 : 1);
+    const rank = best.rank;
+    let plausible: boolean;
+    if (word.length <= 4) {
+      // Three or four letters leave little evidence, and short unknown words are usually names of
+      // tools (tty, sse, mmap, sudo). Only two swapped letters, or a missing double, into a very common word.
+      plausible = rank < 3_000 && (isSwap(word, best.word) || (best.word.length === word.length + 1 && isDoubling(word, best.word)));
+      if (!plausible) return { scored, result: null, verdict: 'too-short' };
+    } else if (oneEdit) {
+      // A replaced letter that is neither a neighbouring key nor a vowel mix-up is the least
+      // likely slip, so it needs a longer word behind it. A rare word is only offered for a slip.
+      plausible = (best.cost <= 1 || (word.length >= 7 && best.cost <= 1.3)) && (slip || rank < 30_000);
+    } else {
+      plausible = word.length >= 6 && best.cost <= 2.2 && rank < 20_000;
     }
-    this.cache.set(word, result);
-    return result ?? undefined;
+    // A word built from known parts is taken as meant, unless the correction is a plain slip of the
+    // fingers, or one letter away from a very common word ("diffrent" is "different", not "diff" + "rent").
+    if (plausible && !slip && !(oneEdit && rank < 3_000) && this.looksCoined(word)) return { scored, result: null, verdict: 'coined' };
+    if (!plausible) return { scored, result: null, verdict: 'unlikely' };
+    if (!clear) return { scored, result: null, verdict: 'two-fit' };
+    return { scored, result: { word: best.word, cost: best.cost, rank }, verdict: 'corrected' };
+  }
+
+  /**
+   * How the corrector reaches its decision for one word: the candidates it
+   * weighed, best first, and why it corrects the word or leaves it alone. For
+   * documentation and tests; the engine itself calls `suggest`.
+   */
+  explain(typed: string): Explanation {
+    const word = typed.toLowerCase();
+    if (!/^[a-z]+$/.test(word) || word.length < 3 || word.length > 24) return { word, candidates: [], verdict: 'not-checked' };
+    if (this.has(word)) return { word, candidates: [], verdict: 'known' };
+    const { found, oneEdit } = this.collect(word, true);
+    const { scored, result, verdict } = this.weigh(word, found, oneEdit);
+    return { word, candidates: scored.slice(0, 5), verdict, ...(result ? { correction: result.word } : {}) };
   }
 }

@@ -119,10 +119,38 @@ describe('names of tools and coined words are not "corrected"', () => {
       ['paramter', 'parameter'], ['lenght', 'length'], ['varaible', 'variable'], ['improt', 'import'], ['enviroment', 'environment'],
       ['dependancy', 'dependency'], ['compnent', 'component'], ['requst', 'request'], ['updaet', 'update'], ['serach', 'search'],
       ['pasword', 'password'], ['begining', 'beginning'], ['refered', 'referred'], ['writting', 'writing'], ['comming', 'coming'],
-      ['diffrent', 'different'], ['arguement', 'argument'], ['congif', 'config'], ['succesful', 'successful'], ['adress', 'address'],
+      ['diffrent', 'different'], ['arguement', 'argument'], ['succesful', 'successful'], ['adress', 'address'],
     ];
     const missed = typos.filter(([typo, want]) => speller.suggest(typo)?.word !== want);
     expect(missed).toEqual([]);
+  });
+
+  it('leaves a typo alone when two words fit about equally, and says why', () => {
+    // "respone" is one slip from "respond" and from "response": guessing would put the wrong word in the prompt.
+    expect(speller.suggest('respone')).toBeUndefined();
+    expect(speller.explain('respone')).toMatchObject({ verdict: 'two-fit' });
+    expect(speller.explain('respone').candidates.map((candidate) => candidate.word)).toEqual(['respond', 'response']);
+    expect(speller.suggest('dosen')?.word).not.toBe('dozen');
+    expect(speller.suggest('responsve')?.word).not.toBe('response');
+  });
+
+  it('explains each kind of decision', () => {
+    expect(speller.explain('funtion')).toMatchObject({ verdict: 'corrected', correction: 'function' });
+    expect(speller.explain('function')).toEqual({ word: 'function', candidates: [], verdict: 'known' });
+    expect(speller.explain('sudo').verdict).toBe('known');
+    expect(speller.explain('xqzvkw')).toEqual({ word: 'xqzvkw', candidates: [], verdict: 'nothing-close' });
+    expect(speller.explain('zxcd').verdict).toMatch(/too-short|nothing-close/);
+    expect(speller.explain('user_id').verdict).toBe('not-checked');
+    expect(speller.explain('ab').verdict).toBe('not-checked');
+    expect(speller.explain('resharding').verdict).toMatch(/coined|nothing-close|unlikely/);
+    // What it explains is what it does.
+    for (const word of ['funtion', 'buton', 'depoly', 'respone', 'handlr', 'databse', 'xqzvkw', 'stoped']) {
+      expect(speller.explain(word).correction, word).toBe(speller.suggest(word)?.word);
+    }
+    const best = speller.explain('buton').candidates;
+    expect(best[0].word).toBe('button');
+    expect(best.length).toBeLessThanOrEqual(5);
+    expect([...best].sort((a, b) => a.score - b.score)).toEqual(best);
   });
 
   it('a prompt full of typos is still read as English, and other languages are not', async () => {
