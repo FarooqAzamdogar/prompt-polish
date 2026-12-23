@@ -1,3 +1,4 @@
+import { MORE_TECH_WORDS } from './techWords';
 /**
  * English spelling correction with no network and no model.
  *
@@ -198,20 +199,76 @@ function edits1(word: string, visit: (candidate: string) => void): void {
   }
 }
 
+const ALL_TECH_WORDS: readonly string[] = [...TECH_WORDS, ...MORE_TECH_WORDS];
+
+/**
+ * Real words that nobody means in a prompt for a coding agent. They stay known, so they are
+ * never "corrected", but a typo is never turned into one of them.
+ */
+const NEVER_SUGGESTED = new Set(
+  'dost doth hast hath thou thee thy thine wilt shalt didst canst wouldst shouldst couldst art ye yon nay aye ere oft whence thence hither thither'.split(' '),
+);
+
+/** Prefixes developers put in front of a word to make a new one: "rerank", "unstage", "geocode", "pubsub". */
+const PREFIXES =
+  'un re de pre non sub auto multi micro macro super hyper inter intra over under off out up down back front geo pub dev web net sys meta mono poly semi anti cross self mis dis post hot side top tele uni bi tri'.split(
+    ' ',
+  );
+/** Three-letter words that a prefix or another word is often joined to. Longer words need no list. */
+const SHORT_BASES = new Set('set sub run log key map tag zip box bar tab app dev ops doc net web api job row col env pin bit id'.split(' '));
+/** Endings that make a new word from a known one: "sharding", "bundler", "requeued". */
+const SUFFIXES = 'ing ings ed er ers able ify ize ise ized ised izer iser less ness ish ment ments'.split(' ');
+/** How common a word must be to count as the base of a made-up word. */
+const BASE_RANK = 30_000;
+
+/** True when one word is the other with two neighbouring letters swapped. */
+function isSwap(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return i < a.length - 1 && a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
+}
+
+/** True when one word is the other with one letter doubled: "runing" and "running", "untill" and "until". */
+function isDoubling(a: string, b: string): boolean {
+  const [short, long] = a.length < b.length ? [a, b] : [b, a];
+  if (long.length !== short.length + 1) return false;
+  let i = 0;
+  while (i < short.length && short[i] === long[i]) i++;
+  // The extra letter repeats a neighbour.
+  return short.slice(i) === long.slice(i + 1) && (long[i] === long[i - 1] || long[i] === long[i + 1]);
+}
+
+/** True for "useing" and "using": an "e" kept in front of an ending that drops it. */
+function isKeptE(typed: string, candidate: string): boolean {
+  const match = /^(.*)e(ing|able)$/.exec(typed);
+  return Boolean(match && candidate === match[1] + match[2]);
+}
+
+/** A slip of the fingers, as opposed to a different word that happens to be one letter away. */
+function isSlip(typed: string, candidate: string): boolean {
+  return isSwap(typed, candidate) || isDoubling(typed, candidate) || isKeptE(typed, candidate);
+}
+
 export class Speller {
   /** Position in the frequency list: 0 is the most common word. */
   private readonly rank = new Map<string, number>();
   private readonly cache = new Map<string, Suggestion | null>();
   private buckets: Map<string, string[]> | undefined;
+  /** Words known only from the technical lists, not from the everyday English list. */
+  private readonly extraOnly = new Set<string>();
 
   /** `words` must be ordered from most to least common. */
-  constructor(words: readonly string[], extra: readonly string[] = TECH_WORDS) {
+  constructor(words: readonly string[], extra: readonly string[] = ALL_TECH_WORDS) {
     words.forEach((word, index) => {
       if (word && !this.rank.has(word)) this.rank.set(word, index);
     });
     // Technical words are known, and ranked as fairly common so they can also be suggested.
     for (const word of extra) {
-      if (!this.rank.has(word)) this.rank.set(word, 8_000);
+      if (!this.rank.has(word)) {
+        this.rank.set(word, 8_000);
+        this.extraOnly.add(word);
+      }
     }
   }
 
@@ -229,6 +286,11 @@ export class Speller {
     return this.buckets.get(`${first}${length}`) ?? [];
   }
 
+  /** True for a technical word that is not also an everyday English word: "systemd", not "node" or "make". */
+  isTechnicalOnly(word: string): boolean {
+    return this.extraOnly.has(word.toLowerCase());
+  }
+
   get size(): number {
     return this.rank.size;
   }
@@ -240,6 +302,33 @@ export class Speller {
     // "user's" and "users'" are fine when "user" is.
     const bare = lower.replace(/(?:'s|s'|')$/, '');
     return bare !== lower && this.rank.has(bare);
+  }
+
+  private isBase(word: string, minLength = 4): boolean {
+    if (word.length < minLength && !SHORT_BASES.has(word)) return false;
+    return (this.rank.get(word) ?? Infinity) < BASE_RANK;
+  }
+
+  /**
+   * True for an unknown word that is clearly built from known ones: two words
+   * joined ("denylist", "datetime"), a prefix on a word ("rerank", "unstage"),
+   * or a word with an ending ("sharding", "bundler"). Developers coin such
+   * words all the time, and the nearest dictionary word is usually a different
+   * word altogether ("denylist" -> "dentist", "deduplicate" -> "duplicate").
+   */
+  looksCoined(word: string): boolean {
+    for (const prefix of PREFIXES) {
+      if (word.length >= prefix.length + 3 && word.startsWith(prefix) && this.isBase(word.slice(prefix.length), 4)) return true;
+    }
+    for (let cut = 4; cut <= word.length - 4; cut++) {
+      if (this.isBase(word.slice(0, cut)) && this.isBase(word.slice(cut))) return true;
+    }
+    for (const suffix of SUFFIXES) {
+      if (word.length < suffix.length + 4 || !word.endsWith(suffix)) continue;
+      const stem = word.slice(0, -suffix.length);
+      if (this.isBase(stem) || this.isBase(`${stem}e`)) return true;
+    }
+    return false;
   }
 
   private score(typed: string, candidate: string): { cost: number; score: number } {
@@ -278,7 +367,7 @@ export class Speller {
     }
 
     const scored = [...found]
-      .filter((candidate) => candidate.length >= 2)
+      .filter((candidate) => candidate.length >= 2 && !NEVER_SUGGESTED.has(candidate))
       .map((candidate) => ({ word: candidate, ...this.score(word, candidate) }))
       .sort((x, y) => x.score - y.score);
 
@@ -289,16 +378,21 @@ export class Speller {
       const clear = !runnerUp || runnerUp.score - best.score >= 0.5;
       const rank = this.rank.get(best.word) ?? 80_000;
       let plausible: boolean;
-      if (word.length === 3) {
-        // Three letters leave little evidence: only an obvious slip into a very common word.
-        plausible = best.cost <= 0.8 && rank < 2_000;
+      const slip = isSlip(word, best.word);
+      if (word.length <= 4) {
+        // Three or four letters leave little evidence, and short unknown words are usually names of
+        // tools (tty, sse, mmap, sudo). Only two swapped letters, or a missing double, into a very common word.
+        plausible = rank < 3_000 && (isSwap(word, best.word) || (best.word.length === word.length + 1 && isDoubling(word, best.word)));
       } else if (oneEdit) {
         // A replaced letter that is neither a neighbouring key nor a vowel mix-up is the least
-        // likely slip, so it needs a longer word behind it.
-        plausible = best.cost <= 1 || (word.length >= 7 && best.cost <= 1.3);
+        // likely slip, so it needs a longer word behind it. A rare word is only offered for a slip.
+        plausible = (best.cost <= 1 || (word.length >= 7 && best.cost <= 1.3)) && (slip || rank < 30_000);
       } else {
-        plausible = word.length >= 6 && best.cost <= 2.2 && rank < 30_000;
+        plausible = word.length >= 6 && best.cost <= 2.2 && rank < 20_000;
       }
+      // A word built from known parts is taken as meant, unless the correction is a plain slip of the
+      // fingers, or one letter away from a very common word ("diffrent" is "different", not "diff" + "rent").
+      if (plausible && !slip && !(oneEdit && rank < 3_000) && this.looksCoined(word)) plausible = false;
       if (clear && plausible) result = { word: best.word, cost: best.cost, rank };
     }
     this.cache.set(word, result);

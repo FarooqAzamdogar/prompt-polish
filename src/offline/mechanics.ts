@@ -1,5 +1,10 @@
+import { foreignMarkerCount, FOREIGN_MARKERS } from '../core/language';
+import { editDistance } from '../core/paths';
 import { fixGrammar } from './grammar';
 import type { Speller } from './speller';
+import { TOOL_NAMES } from './techWords';
+
+const TOOL_NAME_SET = new Set(TOOL_NAMES);
 
 /**
  * Rule-based fixes for the mechanics of a prompt: spelling, contractions,
@@ -28,6 +33,22 @@ const REPLACEMENTS: ReadonlyMap<string, string> = new Map(
     havent: "haven't",
     hasnt: "hasn't",
     hadnt: "hadn't",
+    // The same words with a letter missing or swapped as well as the apostrophe. Left to the
+    // corrector, "dosnt" becomes the old word "dost".
+    dosnt: "doesn't",
+    dosent: "doesn't",
+    doesent: "doesn't",
+    dosn: "doesn't",
+    didint: "didn't",
+    coudnt: "couldn't",
+    cudnt: "couldn't",
+    shoudnt: "shouldn't",
+    woudnt: "wouldn't",
+    wudnt: "wouldn't",
+    havnt: "haven't",
+    hasent: "hasn't",
+    isint: "isn't",
+    wasent: "wasn't",
     thats: "that's",
     whats: "what's",
     theres: "there's",
@@ -74,15 +95,43 @@ const REPLACEMENTS: ReadonlyMap<string, string> = new Map(
     taht: 'that',
     thier: 'their',
     recieve: 'receive',
+    untill: 'until',
+    clik: 'click',
+    // The apostrophe in the wrong place, or a letter missing as well.
+    "dosen't": "doesn't",
+    "dosn't": "doesn't",
+    "does'nt": "doesn't",
+    "did'nt": "didn't",
+    "do'nt": "don't",
+    "is'nt": "isn't",
+    "was'nt": "wasn't",
+    "ca'nt": "can't",
+    "wo'nt": "won't",
+    "have'nt": "haven't",
+    "has'nt": "hasn't",
+    "could'nt": "couldn't",
+    "would'nt": "wouldn't",
+    "should'nt": "shouldn't",
+    eror: 'error',
+    erorr: 'error',
+    fle: 'file',
+    fiel: 'file',
+    donot: 'do not',
+    musnt: "mustn't",
+    mustnt: "mustn't",
+    arnt: "aren't",
+    wernt: "weren't",
+    cannt: "can't",
+    neednt: "needn't",
   }),
 );
 
 /** Small words that are sometimes typed twice in a row by accident. */
-/** "it it" and "that that" are left out on purpose: they are often correct. */
-const DOUBLED = /\b(the|a|an|to|of|and|for|with)[ \t]+\1\b/gi;
+/** "it it" and "that that" are left out on purpose: they are often correct. So is "a a": "wrap it in a a tag". */
+const DOUBLED = /\b([Tt]he|[Aa]n|[Tt]o|[Oo]f|[Aa]nd|[Ff]or|[Ww]ith)[ \t]+(the|an|to|of|and|for|with)\b(?![-/'])/g;
 
 const QUESTION_START =
-  /^(?:can|could|would|will) (?:you|i|we|it|this|someone)\b|^(?:is|are) (?:it|there|this|that)\b|^(?:do|does|did|should) (?:i|we|you|it|this|that)\b|^(?:why|how come)\b|^how (?:do|can|does|should|would|could) /i;
+  /^(?:can|could|would|will) (?:you|i|we|it|this|someone)\b|^(?:is|are) (?:it|there|this|that)\b|^(?:do|does|did|should) (?:i|we|you|it|this|that)\b|^(?:why|how come)\b|^how (?:do|can|does|should|would|could) |^(?:what|where|which|who) (?:is|are|was|were|does|do|did|should|would|can|could|will)\b|^when (?:is|are|does|do|did|should|will) /i;
 
 export interface MechanicsResult {
   text: string;
@@ -115,35 +164,40 @@ function matchCase(typed: string, replacement: string): string {
   return replacement;
 }
 
-/**
- * Everyday words of other languages people mix into prompts. Many short
- * foreign words ("de", "la", "es") are also in the English list, so counting
- * known words alone would take Spanish or Roman Urdu for English.
- */
-const FOREIGN_MARKERS = new Set(
-  (
-    // Roman Urdu and Hindi
-    'hai hain nahi nahin kya ko ka ki mein se karo kardo karna karta karte kar raha rahi rahe hun hoon aur lekin magar bhai yar yaar ' +
-    'kuch kaam abhi theek thik jab ye yeh wo woh isko usko bhi tha thi hota hoti wala wali sab acha accha kaise kyun kyu batao dekho ' +
-    // Spanish and Portuguese
-    'el los las una unos que por favor con del esta está este esto pero como más muy también nao não uma você isso para em ao ' +
-    // French
-    'le les des est une et pour dans ne pas il elle je vous nous faut avec sur ce cette mais très aussi au aux ' +
-    // German
-    'der das und ist nicht ein eine mit auf bitte für von zu dem ich wir sie auch aber oder wenn'
-  ).split(' '),
-);
-
 /** True when enough of the words are everyday words of another language. */
 export function looksForeign(text: string): boolean {
-  const all = (text.replace(TOKEN, ' ').match(/\p{L}+/gu) ?? []).map((word) => word.toLowerCase());
-  const markers = all.filter((word) => FOREIGN_MARKERS.has(word)).length;
+  const all = text.replace(TOKEN, ' ').match(/\p{L}+/gu) ?? [];
+  const markers = foreignMarkerCount(all);
   return markers >= 3 && markers / all.length >= 0.15;
+}
+
+/**
+ * True when the prose reads as English. Most words must be known English
+ * words. A prompt full of typos has few of those, so words that are one slip
+ * away from an English word count too, as long as a fair share is spelled
+ * right: that keeps other languages, whose words are also "near" English
+ * ones by accident, out.
+ */
+export function isEnglish(text: string, speller: Speller): boolean {
+  if (looksForeign(text)) return false;
+  const words = (text.replace(TOKEN, ' ').match(WORD) ?? []).map(straight);
+  if (words.length === 0) return false;
+  const otherScript = (text.match(/[^\p{Script=Latin}\P{L}]/gu) ?? []).length;
+  const total = words.length + otherScript / 4;
+  let known = 0;
+  let near = 0;
+  for (const word of words) {
+    const lower = word.toLowerCase();
+    if (speller.has(word) || REPLACEMENTS.has(lower)) known++;
+    else if (contractionFor(lower) || speller.suggest(lower, false)) near++;
+  }
+  if (known / total >= 0.6) return true;
+  return known / total >= 0.4 && (known + near) / total >= 0.8;
 }
 
 /** Share of the prose words that are known English words, shorthand included. */
 export function englishShare(text: string, speller: Speller): number {
-  const words = text.replace(TOKEN, ' ').match(/[A-Za-z]+(?:'[A-Za-z]+)*/g) ?? [];
+  const words = (text.replace(TOKEN, ' ').match(WORD) ?? []).map(straight);
   if (words.length === 0) return 0;
   const known = words.filter((word) => speller.has(word) || REPLACEMENTS.has(word.toLowerCase())).length;
   // Non-Latin letters count against it: Urdu or Arabic script is not English.
@@ -155,7 +209,96 @@ const LOWERCASE_NAMES = new Set(
   'npm npx pnpm yarn git docker kubectl pip pip3 curl wget cd ls node deno bun eslint vite webpack esbuild sudo ssh python python3 pytest cargo bash zsh grep sed awk'.split(' '),
 );
 
-const WORD = /[A-Za-z]+(?:'[A-Za-z]+)*/g;
+/** A word, with its apostrophes: the typewriter one and the curly one a phone or word processor types. */
+const WORD = /[A-Za-z]+(?:['’][A-Za-z]+)*/g;
+
+/** The same word with a plain apostrophe, for looking it up. */
+function straight(word: string): string {
+  return word.replace(/’/g, "'");
+}
+
+const CONTRACTION_STEMS = ['does', 'did', 'do', 'ca', 'wo', 'is', 'are', 'was', 'were', 'should', 'could', 'would', 'have', 'has', 'had', 'must', 'need', 'might'];
+const CONTRACTION_OF: Record<string, string> = { ca: "can't", wo: "won't" };
+
+/**
+ * For an unknown word that ends in "nt": the contraction it is a slip for
+ * ("musnt" -> "mustn't", "coudnt" -> "couldn't"), or null when it looks like
+ * one but two fit equally. Undefined when it does not look like one at all.
+ * Such a word must never go to the spelling corrector, which would drop the
+ * "n't" and reverse the meaning ("musnt" -> "must").
+ */
+export function contractionFor(lower: string): string | null | undefined {
+  const stem = /^([a-z]{2,7}?)e?nt$/.exec(lower)?.[1];
+  if (!stem) return undefined;
+  let best: string | undefined;
+  let bestDistance = 2;
+  let tie = false;
+  for (const base of CONTRACTION_STEMS) {
+    // Two letters are too few to allow a slip: "arnt" is the one exception worth having.
+    const limit = stem.length <= 2 ? 0 : 1;
+    const distance = stem === 'ar' && base === 'are' ? 1 : editDistance(stem, base, limit);
+    if (distance > limit && !(stem === 'ar' && base === 'are')) continue;
+    if (distance < bestDistance) {
+      best = base;
+      bestDistance = distance;
+      tie = false;
+    } else if (distance === bestDistance && base !== best) {
+      tie = true;
+    }
+  }
+  if (!best) return undefined;
+  return tie ? null : (CONTRACTION_OF[best] ?? `${best}n't`);
+}
+
+/** Words before a lone "i" or "u" that make it a variable, a key or a command argument, not "I" or "you". */
+const LETTER_CONTEXT = new Set(
+  'for const let var int char index variable var counter loop key press letter flag option param parameter npm pnpm arg argument named called name column field id'.split(' '),
+);
+/** Shorthand that is also a real name when typed in capitals: IM, UR, U. */
+const ALSO_ACRONYMS = new Set(['im', 'ur', 'u', 'wat', 'ect', 'adn', 'tho', 'thru']);
+/** "wat" is "what", except where it names WebAssembly text: "the wat file", "compile it to wat". */
+const WAT_FORMAT_AFTER = /^[ \t]+(?:files?|format|modules?|text|syntax|code|source|output|binary|compiler|parser|spec)\b/i;
+const WAT_FORMAT_BEFORE = /\b(?:to|into|as|from|in|of|a|compile|emit|generate|wasm|and|or)[ \t]+$/i;
+const SPELLING_WORD = /\b(?:typos?|misspell\w*|mis-?spelt|spell(?:ed|ing|t))\b/i;
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, (char) => `\\${char}`);
+}
+
+/**
+ * True when the sentence is about the misspelling itself, so it must stay:
+ * "rename recieve to receive", "teh should be the", "it says receive, not
+ * recieve", or a sentence that talks about a typo and also holds the right
+ * spelling.
+ */
+function aboutSpelling(prose: string, offset: number, typed: string, corrected: string): boolean {
+  const right = escapeRegExp(corrected);
+  const after = prose.slice(offset + typed.length, offset + typed.length + 40);
+  if (new RegExp(`^["'”’]?[ \\t]*(?:to|with|->|→|=>|should be|into|instead of)[ \\t]+["'“‘]?${right}\\b`, 'i').test(after)) return true;
+  const before = prose.slice(Math.max(0, offset - 50), offset);
+  if (new RegExp(`\\b${right}["'”’]?,?[ \\t]*(?:not|and not|instead of|rather than)[ \\t]+["'“‘]?$`, 'i').test(before)) return true;
+  const clause = clauseAround(prose, offset);
+  return corrected.length >= 4 && SPELLING_WORD.test(clause) && new RegExp(`\\b${right}\\b`, 'i').test(clause);
+}
+
+/** Marks every character that sits inside double quotes on one line, straight or curly. */
+function quotedMask(text: string): Uint8Array {
+  const mask = new Uint8Array(text.length);
+  let open = -1;
+  let closer = '';
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (char === '\n') open = -1;
+    else if (open === -1 && (char === '"' || char === '“')) {
+      open = i;
+      closer = char === '"' ? '"' : '”';
+    } else if (open !== -1 && char === closer) {
+      mask.fill(1, open, i + 1);
+      open = -1;
+    }
+  }
+  return mask;
+}
 
 /** The most two-edit searches one prompt may cost. Past it, only one-edit typos are corrected. */
 export const MAX_DEEP_SEARCHES = 400;
@@ -171,9 +314,15 @@ function fixWords(text: string, speller: Speller, result: MechanicsResult): stri
 
   // Searching for a correction two edits away is the costly step, so it is rationed per prompt.
   let deepSearches = MAX_DEEP_SEARCHES;
+  // Quoted text is what something else says (a label, an error, a message): it is not the author's wording to fix.
+  const quoted = quotedMask(text);
 
   return mapProse(text, (prose, start) =>
-    prose.replace(WORD, (word, offset: number) => {
+    prose.replace(WORD, (typed: string, offset: number) => {
+      if (quoted[start + offset]) return typed;
+      // Looked up with a plain apostrophe; what comes back keeps the author's own.
+      const word = straight(typed);
+      if (word !== typed) return typed; // "doesn’t" is a whole, correct word: nothing to do
       // Glued to a placeholder token: part of something technical.
       if (offset === 0 && start > 0) return word;
       if (offset + word.length === prose.length && start + prose.length < text.length) return word;
@@ -196,7 +345,21 @@ function fixWords(text: string, speller: Speller, result: MechanicsResult): stri
         // "I" inside code-like text and single letters used as names are left alone.
         if (word.length === 1 && lower !== 'i' && lower !== 'u') return word;
         if (word === replacement) return word;
+        if (ALSO_ACRONYMS.has(lower) && word.length > 1 && word === word.toUpperCase()) return word;
         if (lower === 'u' && word === 'U') return word;
+        if (lower === 'i' || lower === 'u') {
+          // "for i in range", "const u of users", "npm i", "u = 1": a variable or an argument.
+          const previous = /([A-Za-z]+)[ \t(]+$/.exec(prose.slice(Math.max(0, offset - 24), offset))?.[1].toLowerCase();
+          if (previous && LETTER_CONTEXT.has(previous)) return word;
+          if (/^[ \t]*(?:[=<>+*/%[^|&]|-[-=]|of\b|in range\b)/.test(prose.slice(offset + 1, offset + 12))) return word;
+          if (/[=+*/<>[(,][ \t]*$/.test(prose.slice(Math.max(0, offset - 3), offset)) && lower === 'u') return word;
+        }
+        if (lower === 'wat' && (WAT_FORMAT_AFTER.test(prose.slice(offset + 3, offset + 16)) || WAT_FORMAT_BEFORE.test(prose.slice(Math.max(0, offset - 12), offset)))) {
+          // "a bug or wat, ..." is the everyday word: a comma or a question follows.
+          if (!/^[ \t]*[,?!]/.test(prose.slice(offset + 3, offset + 6))) return word;
+        }
+        // "rename recieve to receive": the misspelling is what the sentence is about.
+        if (counts.has(replacement.toLowerCase()) && aboutSpelling(prose, offset, word, replacement)) return word;
         result.expanded++;
         return matchCase(word, replacement);
       }
@@ -220,6 +383,16 @@ function fixWords(text: string, speller: Speller, result: MechanicsResult): stri
         return fixedPlural;
       }
 
+      // A contraction typed without its apostrophe and with a slip in it. Never left to the corrector.
+      if (!speller.has(lower)) {
+        const contraction = contractionFor(lower);
+        if (contraction === null) return word;
+        if (contraction) {
+          result.expanded++;
+          return matchCase(word, contraction);
+        }
+      }
+
       let suggestion = speller.suggest(lower, false);
       if (!suggestion && deepSearches > 0) {
         deepSearches--;
@@ -228,12 +401,28 @@ function fixWords(text: string, speller: Speller, result: MechanicsResult): stri
       if (!suggestion) return word;
       // Typed the same way twice: a name, unless the correction is an everyday word.
       if ((counts.get(lower) ?? 0) >= 2 && suggestion.rank >= 5_000) return word;
+      // "rename recieve to receive": the correct spelling is already there, and the typo is the subject.
+      if (counts.has(suggestion.word) && aboutSpelling(prose, offset, word, suggestion.word)) return word;
       const fixed = matchCase(word, suggestion.word);
       result.spelling.push([word, fixed]);
       return fixed;
     }),
   );
 }
+
+/** The clause a word sits in: back to the last sentence mark and forward to the next, within a short window. */
+function clauseAround(prose: string, offset: number): string {
+  const from = Math.max(0, offset - 80);
+  const before = prose.slice(from, offset);
+  const start = Math.max(before.lastIndexOf('.'), before.lastIndexOf('!'), before.lastIndexOf('?'), before.lastIndexOf('\n')) + 1;
+  const after = prose.slice(offset, offset + 80);
+  const end = after.search(/[.!?\n]/);
+  return before.slice(start) + (end === -1 ? after : after.slice(0, end));
+}
+
+/** Words after which a lone comma or full stop is the thing being talked about: "split on ,", "git add .". */
+const PUNCTUATION_AS_OBJECT =
+  /\b(?:on|by|with|at|of|the|a|an|and|or|to|use|using|char|character|delimiter|separator|symbol|sign|mark|is|as|add|cp|mv|ls|cd|find|grep|open|tree|COPY|ADD|install|build|run|test|commit)$/;
 
 function fixSpacing(text: string, result: MechanicsResult): string {
   return mapProse(text, (prose) => {
@@ -245,14 +434,28 @@ function fixSpacing(text: string, result: MechanicsResult): string {
         return replacement.replace(/\$(\d)/g, (_, n: string) => groups[Number(n) - 1] ?? '');
       });
     };
-    count(/(\p{L})[ \t]+([,;!?])(?=\s|$)/gu, '$1$2'); // "word ," -> "word,"
-    count(/(\p{L})[ \t]+(\.)(?=\s|$)/gu, '$1$2');
-    count(/(\p{L}),(\p{L})/gu, '$1, $2'); // "a,b" -> "a, b"
+    // "word ," -> "word,", but not where the mark itself is meant: "split the line on , and trim", "git add . and commit".
+    // One letter is matched and the word before it is read from a short window: matching the whole
+    // word here would rescan a very long word from each of its letters.
+    out = out.replace(/(\p{L})[ \t]+([,;!?.])(?=\s|$)/gu, (whole, letter: string, mark: string, at: number, source: string) => {
+      if (PUNCTUATION_AS_OBJECT.test(source.slice(Math.max(0, at - 12), at + 1))) return whole;
+      // A full stop in the middle of a line, before a lowercase word, is more likely an argument than a sentence end.
+      if (mark === '.' && /^[ \t]+[\p{Ll}.]/u.test(source.slice(at + whole.length, at + whole.length + 3))) return whole;
+      result.punctuation++;
+      return letter + mark;
+    });
+    // "however,the" -> "however, the". A run such as "id,name,email" is data, not a sentence, and stays.
+    out = out.replace(/(?<![\p{L},])(\p{L}{3,}),(\p{L}{3,})(?![\p{L},])/gu, (_whole, left: string, right: string) => {
+      result.punctuation++;
+      return `${left}, ${right}`;
+    });
     count(/(\p{L}{2})([!?])\2{1,}/gu, '$1$2'); // "what???" -> "what?"
     count(/(\S)[ \t]{2,}(?=\S)/g, '$1 '); // runs of spaces inside a line
-    out = out.replace(DOUBLED, (_, word: string) => {
+    out = out.replace(DOUBLED, (whole: string, first: string, second: string) => {
+      // "Plan A a lot faster" and "a A/B test": a capital letter is a name, not a repeat.
+      if (first.toLowerCase() !== second) return whole;
       result.punctuation++;
-      return word;
+      return first;
     });
     return out;
   });
@@ -267,13 +470,18 @@ function capitalise(text: string, result: MechanicsResult, speller: Speller): st
     const end = offset + lead.length + 1 + rest.length;
     if (/[\w\-/\\@.(=:]/.test(text[end] ?? '') && !/[.:]/.test(text[end] ?? '')) return match;
     if (/[.:]/.test(text[end] ?? '') && /\w/.test(text[end + 1] ?? '')) return match;
+    // A full stop standing by itself ("git add . and commit") is an argument, not the end of a sentence.
+    if (lead.startsWith('.') && /\s/.test(text[offset - 1] ?? '')) return match;
     // An ellipsis trails off; it does not end the sentence.
     if (/\.\.[ \t]*$/.test(lead) || (lead.startsWith('.') && text.slice(Math.max(0, offset - 2), offset) === '..')) return match;
+    // At the start of a line, "name: bob" and "users:" may be keys of some data, and a capital would make a different key.
+    if (text[end] === ':' && (offset === 0 || lead.includes('\n'))) return match;
     // Only an ordinary word gets a capital: a one-letter or unknown word may be a variable or a name.
     const whole = letter + rest;
     if (whole.length === 1 ? whole !== 'a' && whole !== 'i' : !speller.has(whole)) return match;
     // Tool names and words such as "iOS" keep their lowercase first letter.
-    if (LOWERCASE_NAMES.has(letter + rest) || /[A-Z]/.test(rest)) return match;
+    if (LOWERCASE_NAMES.has(whole) || /[A-Z]/.test(rest)) return match;
+    if (TOOL_NAME_SET.has(whole) && speller.isTechnicalOnly(whole)) return match;
     result.capitalised++;
     return lead + letter.toUpperCase();
   });
@@ -291,7 +499,9 @@ function endPunctuation(text: string, result: MechanicsResult): string {
       // A following line that starts in lowercase continues this sentence.
       const next = (lines[i + 1] ?? '').trim();
       if (/^\p{Ll}/u.test(next)) return line;
-      const sentence = trimmed.slice(Math.max(trimmed.search(/[^.!?]*$/), 0)).trim();
+      // lastIndexOf, not a regex: a regex here rescans the line from every position.
+      const lastMark = Math.max(trimmed.lastIndexOf('.'), trimmed.lastIndexOf('!'), trimmed.lastIndexOf('?'));
+      const sentence = trimmed.slice(lastMark + 1).trim();
       result.punctuation++;
       return trimmed + (QUESTION_START.test(sentence) ? '?' : '.') + line.slice(trimmed.length);
     })
@@ -307,7 +517,7 @@ export function fixMechanics(protectedText: string, speller: Speller): Mechanics
     expanded: 0,
     capitalised: 0,
     punctuation: 0,
-    english: englishShare(protectedText, speller) >= 0.6 && !looksForeign(protectedText),
+    english: isEnglish(protectedText, speller),
   };
   let text = fixWords(protectedText, speller, result);
   if (result.english) {

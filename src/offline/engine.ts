@@ -1,6 +1,7 @@
 import { stripBlankLabels } from '../core/brief';
 import type { Refinement } from '../core/policy';
 import type { Mode, OutputFormat } from '../core/types';
+import { shieldCodeLines } from './codeLines';
 import { tighten } from './concise';
 import { fixMechanics, mapProse } from './mechanics';
 import type { Speller } from './speller';
@@ -22,29 +23,53 @@ export interface OfflineResult {
   changes: string[];
 }
 
-/** Words that add length and no meaning. Hedges such as "maybe" and "I think" are kept on purpose. */
-const FILLER =
-  /\b(?:basically|actually|literally|honestly|obviously|kind of|sort of|kinda|sorta|you know|i mean|to be honest|tbh|so yeah|um+|uh+)\b,?[ \t]*/gi;
-const GREETING = /^(?:hi|hey|hello|yo)(?:[ \t]+(?:there|guys|bro|team|claude|codex|copilot|cursor))?[,!.]*[ \t]+/i;
+/** Words that add length and no meaning wherever they stand. Hedges such as "maybe" and "I think" are kept on purpose. */
+const FILLER = /\b(?:basically|actually|literally|honestly|obviously|kinda|sorta|to be honest|tbh|so yeah|um+|uh+)\b,?[ \t]*/gi;
+/** "kind of" and "sort of" are filler after these words ("it kind of works") and content elsewhere ("the sort of the table"). */
+const SOFTENER = /\b(it|is|was|are|were|i|we|that|this|just|really|it's|that's|feels?|seems?|looks?)([ \t]+)(?:kind|sort) of[ \t]+/gi;
+/** "you know" and "I mean" are filler only when set off by commas: "do you know why" is a question. */
+const ASIDE = /(^|[,.;!?][ \t]*)(?:you know|i mean)[ \t]*,[ \t]*|,[ \t]*(?:you know|i mean)(?=[ \t]*(?:[.!?]|$))/gim;
+/**
+ * A greeting is dropped when punctuation ends it ("hey, ...") or when it names an assistant and a
+ * request follows. "hey cursor position jumps" and "hello world example" are not greetings.
+ */
+const GREETING =
+  /^(?:hi|hey|hello|yo)(?:[ \t]+(?:there|guys|bro|team|claude|codex|copilot|cursor))?(?:[,!.]+[ \t]+|[ \t]+(?=(?:please|pls|can|could|would|i|we|fix|add|make|help|check|write|create|update|explain|review)\b))/i;
+
+/** Marks the start of a sentence whose first word was removed, so the next word can take its capital. */
+const GAP = '\u0001';
+const SENTENCE_START = /(?:^|[.!?][ \t]+|\n[ \t]*)$/;
 
 function removeFiller(text: string): { text: string; removed: number } {
   let removed = 0;
   const out = mapProse(text, (prose, start) => {
-    let result = prose.replace(FILLER, () => {
+    const drop = (whole: string, offset: number, source: string, keep = ''): string => {
       removed++;
-      return '';
+      const atStart = (start === 0 || offset > 0) && SENTENCE_START.test(source.slice(0, offset));
+      return keep + (atStart && whole.length > 0 ? GAP : '');
+    };
+    let result = prose.replace(FILLER, (whole: string, offset: number, source: string) => drop(whole, offset, source));
+    result = result.replace(SOFTENER, (_whole: string, lead: string, gap: string) => {
+      removed++;
+      return lead + gap;
     });
-    if (start === 0) {
-      result = result.replace(GREETING, () => {
-        removed++;
-        return '';
-      });
-    }
+    result = result.replace(ASIDE, (whole: string, lead: string | undefined, offset: number, source: string) =>
+      lead === undefined ? drop('', offset, source) : drop(whole, offset + lead.length, source, lead),
+    );
+    if (start === 0) result = result.replace(GREETING, (whole: string, offset: number, source: string) => drop(whole, offset, source));
     return result;
   });
-  // Removing a word at the start of a sentence leaves a lowercase letter behind.
-  return { text: out.replace(/(^|[.!?][ \t]+|\n[ \t]*)(\p{Ll})(?=\p{L}*[ \t,])/gu, (_, lead: string, letter: string) => lead + letter.toUpperCase()), removed };
+  // Only a sentence that lost its first word gets a new capital; nothing else is touched.
+  const capitalised = out.replace(new RegExp(`${GAP}+(\\p{Ll})(?=(\\p{L}*))`, 'gu'), (_whole, letter: string, rest: string) =>
+    KEEPS_LOWERCASE.has(letter + rest) ? letter : letter.toUpperCase(),
+  );
+  return { text: capitalised.replaceAll(GAP, ''), removed };
 }
+
+/** Tool names that are written in lowercase even at the start of a sentence. */
+const KEEPS_LOWERCASE = new Set(
+  'npm npx pnpm yarn git docker kubectl pip pip3 curl wget cd ls node deno bun eslint vite webpack esbuild sudo ssh python python3 pytest cargo bash zsh grep sed awk'.split(' '),
+);
 
 function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -65,7 +90,9 @@ export function polishOffline(
   // Checklist lines the author added and never filled in carry no content.
   const filledIn = stripBlankLabels(protectedText);
   if (filledIn !== protectedText) changes.push('Left out the checklist lines you did not fill in');
-  const fixed = fixMechanics(filledIn, speller);
+  // Lines of code typed without backticks are set aside whole, and put back untouched at the end.
+  const shield = shieldCodeLines(filledIn);
+  const fixed = fixMechanics(shield.text, speller);
   let text = fixed.text;
 
   if (fixed.spelling.length > 0) {
@@ -105,5 +132,6 @@ export function polishOffline(
     }
   }
 
-  return { improvedPrompt: text, changes: changes.slice(0, 5) };
+  if (shield.lines > 0) changes.push(shield.lines === 1 ? 'Left 1 line that looks like code exactly as typed' : `Left ${shield.lines} lines that look like code exactly as typed`);
+  return { improvedPrompt: shield.restore(text), changes: changes.slice(0, 6) };
 }

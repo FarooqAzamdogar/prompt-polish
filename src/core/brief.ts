@@ -1,3 +1,4 @@
+import { looksNotEnglish } from './language';
 import { protect } from './protect';
 
 /**
@@ -145,7 +146,8 @@ const TASK_CUES: ReadonlyArray<[TaskKind, ReadonlyArray<[RegExp, number]>]> = [
   [
     'test',
     [
-      [/\b(?:write|add|create|generate|need|make|more|missing)\b[^.!?\n]{0,30}\b(?:tests?|specs?|test cases?)\b/i, 5],
+      // "a test user" and "test data" are things used by tests, not a request to write tests.
+      [/\b(?:write|add|create|generate|need|make|more|missing)\b[^.!?\n]{0,30}\b(?:tests?|specs?|test cases?)\b(?! (?:users?|data|accounts?|env\w*|servers?|db|database|keys?|mode|cards?|emails?|orders?|records?)\b)/i, 5],
       [/\b(?:unit tests?|integration tests?|e2e tests?|end[- ]to[- ]end tests?|test coverage|test suite|coverage)\b/i, 3],
     ],
   ],
@@ -159,14 +161,16 @@ const TASK_CUES: ReadonlyArray<[TaskKind, ReadonlyArray<[RegExp, number]>]> = [
   [
     'migration',
     [
-      [/\b(?:migrat(?:e|ion|ing)|upgrade|upgrading|downgrade|bump|port|switch(?:ing)? (?:from|to|over)|move (?:from|off|away)|replace \S+ with|convert(?:ing)?)\b/i, 4],
+      // "port 8080" is a number and "switch to dark mode" is a feature: neither is a migration.
+      [/\b(?:migrat(?:e|ion|ing)|upgrade|upgrading|downgrade|bump|port (?:it|this|that|the|our|my|from|over|to)|switch(?:ing)? (?:from|over)|move (?:from|off|away)|replace \S+ with|convert(?:ing)?)\b/i, 4],
       [/\bfrom\b[^.!?\n]{1,40}\bto\b/i, 1],
     ],
   ],
   [
     'review',
     [
-      [/\b(?:review|audit|critique|feedback|look over|sanity check|second opinion|code review)\b/i, 5],
+      // Asking for a review, not mentioning one: "implement the feedback from the code review" is a change.
+      [/(?:^|[.!?\n]\s*|\b(?:please|can you|could you|would you|to|and) )(?:review|audit|critique|look over|sanity check)\b|\b(?:give|need|want|any|some|your) (?:me |us |some |a |your )?(?:feedback|second opinion|code review|review)\b|\bcode review (?:of|for|on)\b/i, 5],
       [/\b(?:any (?:issues|problems|bugs|mistakes)|what'?s wrong with|is (?:this|it|that) (?:ok|okay|good|right|correct|safe)|check (?:my|this|the) (?:code|pr|diff|changes|implementation))\b/i, 3],
     ],
   ],
@@ -253,21 +257,40 @@ const LABEL_LINE = /^[ \t]*([A-Za-z][A-Za-z ]{1,24}):[ \t]*(.*)$/;
 export function stripBlankLabels(text: string): string {
   if (!text.includes(':')) return text;
   const lines = text.split('\n');
-  const kept = lines.filter((line) => {
-    const match = LABEL_LINE.exec(line.replace(/\r$/, ''));
-    return !(match && !match[2].trim() && BLANK_LABELS.has(match[1].trim().toLowerCase()));
-  });
+  const kept = lines.filter((line, i) => !isBlankLabel(line) || isHeading(lines, i));
   return kept.length === lines.length ? text : kept.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd();
+}
+
+/** One of the checklist labels with nothing after the colon. */
+function isBlankLabel(line: string): boolean {
+  const match = LABEL_LINE.exec(line.replace(/\r$/, ''));
+  return Boolean(match && !match[2].trim() && BLANK_LABELS.has(match[1].trim().toLowerCase()));
+}
+
+function isLabelLine(line: string): boolean {
+  const match = LABEL_LINE.exec(line.replace(/\r$/, ''));
+  return Boolean(match && BLANK_LABELS.has(match[1].trim().toLowerCase()));
+}
+
+/**
+ * True when the label at `index` is a heading the author wrote the answer under, on the very
+ * next line. Such a label is theirs and stays; only a label with nothing under it is a blank.
+ */
+function isHeading(lines: readonly string[], index: number): boolean {
+  const next = lines[index + 1];
+  return next !== undefined && next.trim() !== '' && !isLabelLine(next);
 }
 
 /** The checklist items the author answered on a labelled line of their own. */
 function filledLabels(text: string): Set<ItemId> {
   const filled = new Set<ItemId>();
-  for (const line of text.split('\n')) {
+  const lines = text.split('\n');
+  lines.forEach((line, i) => {
     const match = LABEL_LINE.exec(line.replace(/\r$/, ''));
-    const id = match && match[2].trim() ? BLANK_LABELS.get(match[1].trim().toLowerCase()) : undefined;
+    // Answered on the same line, or on the line right under the label.
+    const id = match && (match[2].trim() || isHeading(lines, i)) ? BLANK_LABELS.get(match[1].trim().toLowerCase()) : undefined;
     if (id) filled.add(id);
-  }
+  });
   return filled;
 }
 
@@ -288,16 +311,17 @@ export interface PromptBrief {
 
 export const MAX_BRIEF_CHARS = 20_000;
 
-const COMMON_ENGLISH = new Set(
-  'the a an to is are was and or of in it i you we for on at be do if not no so my me this that with as but can'.split(' '),
-);
-
 function words(text: string): string[] {
   return (text.match(/\p{L}[\p{L}\p{M}'’]*/gu) ?? []).map((word) => word.toLowerCase());
 }
 
 /** The kind of task a prompt most likely describes, from cue words alone. */
-export function detectTask(prose: string): TaskKind {
+/** Phrases where "error" or "bug" names a thing to build or use, not a fault being reported. */
+const NOT_A_FAULT =
+  /\berror (?:handling|handlers?|pages?|boundar(?:y|ies)|codes?|logging|reporting|states?|types?|class(?:es)?|messages? (?:for|to|when))\b|\bbug (?:tracker|reports?|reporting|bounty)\b|\b(?:404|500) pages?\b|\bnot null\b/gi;
+
+export function detectTask(text: string): TaskKind {
+  const prose = text.replace(NOT_A_FAULT, ' ');
   let best: TaskKind = 'general';
   let bestScore = 1; // a cue of weight 1 alone is too weak to name a task
   for (const [kind, cues] of TASK_CUES) {
@@ -324,9 +348,7 @@ export function reviewPrompt(text: string): PromptBrief | undefined {
   const prose = protection.text.replace(/\[\[PP_[a-z0-9]+_\d+\]\]/g, ' ');
   const proseWords = words(prose);
   if (proseWords.length < 2) return undefined;
-  if (proseWords.length >= 6 && proseWords.filter((word) => COMMON_ENGLISH.has(word)).length / proseWords.length < 0.15) {
-    return undefined;
-  }
+  if (looksNotEnglish(proseWords)) return undefined;
 
   const literals = [...protection.literals.values()];
   const task = detectTask(prose);
@@ -356,4 +378,53 @@ export function withBlanks(text: string, brief: PromptBrief): string {
   if (!brief.blanks) return text;
   const base = stripBlankLabels(text).trimEnd();
   return base ? `${base}\n\n${brief.blanks}` : brief.blanks;
+}
+
+/** The task kinds a template exists for, in the order they are offered. */
+export const TEMPLATE_KINDS: readonly Exclude<TaskKind, 'general'>[] = [
+  'bug',
+  'feature',
+  'refactor',
+  'test',
+  'review',
+  'explain',
+  'performance',
+  'migration',
+];
+
+export function isTemplateKind(value: unknown): value is Exclude<TaskKind, 'general'> {
+  return typeof value === 'string' && (TEMPLATE_KINDS as readonly string[]).includes(value);
+}
+
+/**
+ * A starting point per task: an opening sentence and the labelled lines to
+ * fill in. The lines follow the task examples in the Codex and Claude Code
+ * prompting guides (symptom, steps to reproduce, constraints and how to
+ * verify for a bug; goals, what must not change and how to verify for a
+ * refactor; and so on). A line left empty is dropped when the prompt is
+ * improved, so the template never adds a requirement of its own.
+ */
+const TEMPLATES: Record<Exclude<TaskKind, 'general'>, { opening: string; items: readonly ItemId[] }> = {
+  bug: { opening: 'Fix this bug.', items: ['where', 'observed', 'expected', 'repro', 'constraints', 'verify'] },
+  feature: { opening: 'Add this feature.', items: ['request', 'where', 'expected', 'constraints', 'verify'] },
+  refactor: { opening: 'Refactor this code.', items: ['where', 'reason', 'kept', 'verify'] },
+  test: { opening: 'Write tests for this code.', items: ['where', 'cases', 'framework'] },
+  review: { opening: 'Review this code.', items: ['where', 'focus', 'depth'] },
+  explain: { opening: 'Explain this code.', items: ['where', 'depth'] },
+  performance: { opening: 'This is too slow. Speed it up.', items: ['where', 'measure', 'target', 'repro', 'constraints'] },
+  migration: { opening: 'Migrate this code.', items: ['where', 'versions', 'kept', 'verify'] },
+};
+
+/**
+ * The prompt with the template for one kind of task. An empty prompt gets the
+ * opening sentence and every labelled line. A prompt that already has text
+ * keeps it and gets only the labelled lines it has not filled in.
+ */
+export function withTemplate(text: string, kind: Exclude<TaskKind, 'general'>): string {
+  const template = TEMPLATES[kind];
+  const base = stripBlankLabels(text).trimEnd();
+  const filled = filledLabels(base);
+  const lines = template.items.filter((id) => !filled.has(id)).map((id) => `${ITEMS[id].blank}: `);
+  if (!base) return `${template.opening}\n\n${lines.join('\n')}`;
+  return lines.length > 0 ? `${base}\n\n${lines.join('\n')}` : base;
 }

@@ -1,6 +1,7 @@
 import { StreamAccumulator } from '../validation/stream';
 import { parseRewritePayload } from '../validation/schema';
 import { CANCELLED_MESSAGE, isAbortError, PolishError, toPolishError } from './errors';
+import { stripBlankLabels } from './brief';
 import { checkFidelity } from './fidelity';
 import {
   buildSystemPrompt,
@@ -59,6 +60,9 @@ export async function rewritePrompt(options: RewriteOptions): Promise<RewriteOut
 
   if (!text.trim()) {
     throw new PolishError('empty_input', 'There is no prompt to improve. Type one in the panel, or select text in the editor first.');
+  }
+  if (!stripBlankLabels(text).trim()) {
+    throw new PolishError('empty_input', 'The prompt holds only empty labels. Fill in at least one line, then improve it again.');
   }
   if (text.length > MAX_INPUT_CHARS) {
     throw new PolishError(

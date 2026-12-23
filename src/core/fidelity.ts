@@ -10,7 +10,7 @@ import type { Mode, OutputFormat } from './types';
  */
 
 const NEGATIONS =
-  /\b(?:not|no|never|none|nothing|without|neither|nor|cannot|don'?t|doesn'?t|didn'?t|won'?t|wouldn'?t|shouldn'?t|couldn'?t|can'?t|isn'?t|aren'?t|wasn'?t|weren'?t|mustn'?t|nahi|nahin|mat)\b/gi;
+  /\b(?:not|no|never|none|nothing|without|neither|nor|cannot|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|wouldn['’]?t|shouldn['’]?t|couldn['’]?t|can['’]?t|isn['’]?t|aren['’]?t|wasn['’]?t|weren['’]?t|mustn['’]?t|hasn['’]?t|haven['’]?t|hadn['’]?t|needn['’]?t|nahi|nahin|mat)\b/gi;
 
 type Script = 'Latin' | 'Arabic' | 'Cyrillic' | 'Devanagari' | 'Han' | 'Hiragana' | 'Katakana' | 'Hangul' | 'Hebrew' | 'Greek' | 'Thai';
 
@@ -73,7 +73,9 @@ export function checkFidelity(input: FidelityInput): string[] {
   const allowed = input.allowed ?? [];
   const warnings: string[] = [];
   // A checklist line that was never filled in ("Expected result:") says nothing, so leaving it out is not a loss.
-  const proseBefore = stripTokens(stripBlankLabels(protection.text), protection.nonce);
+  // Section tags the author wrote themselves are layout on both sides, not words that went missing.
+  const untagged = input.format === 'xml' ? stripBlankLabels(protection.text).replace(TAG_LINE, '') : stripBlankLabels(protection.text);
+  const proseBefore = stripTokens(untagged, protection.nonce);
   const proseAfter = stripTokens(input.format === 'xml' ? protectedOutput.replace(TAG_LINE, '') : protectedOutput, protection.nonce);
 
   // Technical-looking text the model wrote itself, which was not in the original.

@@ -63,7 +63,7 @@ const RULES: readonly Rule[] = [
   // your -> you're, and back
   // No "i" flag: in "your A record" the capital letter is a name, not an article.
   { find: new RegExp(`(?<!\\b[Ww]hat )\\b[Yy]our${before('a|an|the')}(?= \\S+ \\S)`, 'g'), to: "you're" },
-  { find: new RegExp(`\\byour${before('not|gonna|going to|supposed to|able to|unable to|allowed to|trying to')}(?= \\S+ \\S)`, 'gi'), to: "you're" },
+  { find: new RegExp(`\\byour${before('not|gonna|going to|supposed to|able to|unable to|allowed to|trying to')}(?! not (?:found|null|nullable|empty|equals?)\\b)(?= \\S+ \\S)`, 'gi'), to: "you're" },
   {
     find: new RegExp(`\\byour (probably|clearly|likely|certainly|definitely|surely) (right|wrong|correct|incorrect|fine|okay|ok|ready|welcome|safe)${EOC}`, 'gim'),
     to: "you're $1 $2",
@@ -76,7 +76,8 @@ const RULES: readonly Rule[] = [
   { find: new RegExp(`\\b[Ii]ts${before('a|an|my|your|his|her|our|their')}(?! \\S+ (?:own|intended)\\b)(?= \\S+ \\S)`, 'g'), to: "it's" },
   {
     find: new RegExp(
-      `\\bits${before('the|not|been|gonna|going to|supposed to|because|anybody|anyone|anything|everybody|everyone|everything|nobody|nothing|somebody|someone|something|too|very|really|just|still|also|already|always|never')}`,
+      // "its not null constraint" and "its just in time compiler" own something: the next word decides.
+      `\\bits${before('the|not|been|gonna|going to|supposed to|because|anybody|anyone|anything|everybody|everyone|everything|nobody|nothing|somebody|someone|something|too|very|really|just|still|also|already|always|never')}(?! (?:not|never|just|still|also|already|always) (?:null|found|nullable|empty|in[- ]time|stale|ending|expiring)\\b)`,
       'gi',
     ),
     to: "it's",
@@ -95,7 +96,7 @@ const RULES: readonly Rule[] = [
   { find: new RegExp(`\\btheir's${before('the|no|a|an|my|your|our|another|enough|nothing|something')}`, 'gi'), to: "there's" },
   { find: /\b(?:they're|theyre)(?= own\b)/gi, to: 'their' },
   { find: /(?<!\b(?:people|users|developers|folks|those|ones|them|someone|everyone|anyone) )\bthere(?= own\b)/gi, to: 'their' },
-  { find: new RegExp(`\\btheir${before('going to|gonna|supposed to|allowed to|trying to|not')}(?= \\S+ \\S)`, 'gi'), to: "they're" },
+  { find: new RegExp(`\\btheir${before('going to|gonna|supposed to|allowed to|trying to|not')}(?! not (?:found|null|nullable|empty)\\b)(?= \\S+ \\S)`, 'gi'), to: "they're" },
   { find: /\bthere fore\b/gi, to: 'therefore' },
 
   // then -> than after a comparison, unless "then" starts the next step
@@ -127,8 +128,11 @@ const RULES: readonly Rule[] = [
   },
   { find: /\b(according|due|prior|thanks|related|compared|similar|limited) too(?= (?!many\b|much\b|few\b|little\b)\S)/gi, to: '$1 to' },
   // to -> too
-  { find: new RegExp(`\\b(${BE}|way|far|not) to (${DEGREE_ADJECTIVE})(?![\\w'/-])(?=[.,;:!?)]|$| (?:to|for)\\b)`, 'gim'), to: '$1 too $2' },
+  // "not" only after a form of "be": in "cast it to int, not to long" the word is a type.
+  { find: new RegExp(`\\b(${BE}|way|far|(?:${BE}) not) to (${DEGREE_ADJECTIVE})(?![\\w'/-])(?=[.,;:!?)]|$| (?:to|for)\\b)`, 'gim'), to: '$1 too $2' },
   { find: /\b(is|are|was|were|it's|that's|way|far|runs|feels|loads) to slow(?=[.!?]|$)/gim, to: '$1 too slow' },
+  // "its to big": both words are wrong, and nothing else fits at the end of a clause.
+  { find: new RegExp(`\\bits to (${DEGREE_ADJECTIVE}|slow)(?![\\w'/-])(?=[.,;:!?)]|$)`, 'gim'), to: "it's too $1" },
   { find: /\b(is|are|was|were|there are|there is|way|far|has|have|had) to (many|much)\b(?![-'])/gi, to: '$1 too $2' },
   { find: /\b(go|goes|going|gone|went) to far(?=[.,;:!?)]|$)/gim, to: '$1 too far' },
 
@@ -170,7 +174,7 @@ const RULES: readonly Rule[] = [
   { find: /\bweather or not\b/gi, to: 'whether or not' },
   { find: new RegExp(`\\b(${ASK_WIDE}|regardless of|depending on) weather${before('to|it|we|you|they|the|this|that|i|a|an|there')}`, 'gi'), to: '$1 whether' },
   {
-    find: new RegExp(`\\b(should|will|would|can|could|must|doesn't|don't|didn't|won't|can't|cannot) except${before('the|a|an|null|any|this|that|it|empty|input|values?|requests?|connections?|strings?|numbers?|arguments?|files?')}(?![^.!?\\n]{0,40}\\bfrom\\b)`, 'gi'),
+    find: new RegExp(`\\b(should|will|would|can|could|must|doesn't|don't|didn't|won't|can't|cannot) except${before('a|an|null|any|empty|input|values?|requests?|connections?|strings?|numbers?|arguments?|files?')}(?![^.!?\\n]{0,40}\\bfrom\\b)`, 'gi'),
     to: '$1 accept',
   },
   { find: /\bplease advice\b/gi, to: 'please advise' },
@@ -184,20 +188,22 @@ const RULES: readonly Rule[] = [
     find: new RegExp(`\\b(comes?|coming|came|derived|inherited|copied|fetched|migrated) form${before('the|a|an|my|your|this|that')}`, 'gi'),
     to: '$1 from',
   },
-  { find: /\bdose not\b/gi, to: 'does not' },
-  { find: /\b(he|she|it|how|when|where|who|why) dose\b(?![-'])/gi, to: '$1 does' },
+  { find: new RegExp(`\\bdose not(?= (?:${BASE_VERB})\\b)`, 'gi'), to: 'does not' },
+  { find: new RegExp(`\\b(he|she|it|how|when|where|who|why) dose(?= (?:it|this|that|not|n't|${BASE_VERB})\\b)`, 'gi'), to: '$1 does' },
   { find: /\bit seams(?= (?:like|that|to)\b)/gi, to: 'it seems' },
   { find: /\bseams to(?= (?:be|work|have)\b)/gi, to: 'seems to' },
 
   // verb forms and fixed phrases
   { find: /\b(am|is|are|was|were|be|been|it's|i'm|you're|we're|they're|that's|isn't|aren't|wasn't|not) suppose to\b/gi, to: '$1 supposed to' },
   { find: /\b(am|are|is|was|were|i'm|we're|you're|they're|he's|she's|get|getting|got) use to\b/gi, to: '$1 used to' },
-  { find: /\b(?:more|most) (better|worse|faster|slower|easier|harder|bigger|smaller|simpler|cleaner|clearer|higher|lower|larger|longer|shorter|quicker|safer|newer|older|cheaper)\b(?![-'])/gi, to: '$1' },
+  // Only after a word that takes a comparison: "load more older messages" asks for more of them.
+  { find: /\b(is|are|was|were|be|been|it's|that's|much|even|way|far|bit|lot|little|gets?|got|becomes?|runs?|works?|feels?|looks?|seems?|it|them|this|that) (?:more|most) (better|worse|faster|slower|easier|harder|bigger|smaller|simpler|cleaner|clearer|higher|lower|larger|longer|shorter|quicker|safer|newer|older|cheaper)\b(?![-'])/gi, to: '$1 $2' },
   { find: /\bwill (?:gonna|going to)\b/gi, to: 'will' },
   { find: /\bhow (it|he|she) looks like\b/gi, to: 'what $1 looks like' },
   { find: /\bhow they look like\b/gi, to: 'what they look like' },
   { find: /\b(is|are|was|were|be|been|become|became|not) apart of\b/gi, to: '$1 a part of' },
-  { find: /\bin (more )?details(?=[.,;:!?)]|$)/gim, to: 'in $1detail' },
+  // Only after a verb of telling: "wrong in details" names a section called Details.
+  { find: /(?<=\b(?:explain|describe|discuss|cover|show|tell|elaborate|write|document|outline|walk|go|goes|look|answer)\b[^.!?\n]{0,60})\bin (more )?details(?=[.,;:!?)]|$)/gim, to: 'in $1detail' },
   { find: /\b(make|makes|made|making) senses\b/gi, to: '$1 sense' },
   { find: /\b(discuss(?:ed|es|ing)?) about\b/gi, to: '$1' },
   { find: /\b(look(?:s|ed|ing)?) forward for\b/gi, to: '$1 forward to' },
@@ -222,7 +228,8 @@ const RULES: readonly Rule[] = [
   { find: /\bundoubtably\b/gi, to: 'undoubtedly' },
 
   // words with no plural
-  { find: /\b(information|software|feedback|advice|documentation|equipment|knowledge|stuff)s\b(?![-'])/gi, to: '$1' },
+  // Not before a word that makes it a name: "the feedbacks table".
+  { find: /\b(information|software|feedback|advice|documentation|equipment|knowledge|stuff)s\b(?![-'])(?! (?:table|tables|column|collection|model|endpoint|array|list|field|page|route|api|schema|index|key|id|controller|service|module|component)\b)/gi, to: '$1' },
 ];
 
 /** Words after "a" that are not nouns or adjectives: here "a" is more likely a name ("if a is null"). */
@@ -333,8 +340,14 @@ export function fixGrammar(protectedText: string, speller: Speller): GrammarResu
         // Looking back is capped, so a very long line costs the same per match as a short one.
         const lineStart = Math.max(source.lastIndexOf('\n', start - 1) + 1, start - MAX_LOOK_BACK);
         let quotes = 0;
-        for (let i = lineStart; i < start; i++) if (source.charCodeAt(i) === 34) quotes++;
-        if (quotes % 2 === 1) return whole;
+        let curly = 0;
+        for (let i = lineStart; i < start; i++) {
+          const code = source.charCodeAt(i);
+          if (code === 34) quotes++;
+          else if (code === 0x201c) curly++;
+          else if (code === 0x201d && curly > 0) curly--;
+        }
+        if (quotes % 2 === 1 || curly > 0) return whole;
         if (rule.unlessEarlier) {
           // The clause so far: back to the last sentence mark, within the capped window.
           const window = source.slice(lineStart, start);

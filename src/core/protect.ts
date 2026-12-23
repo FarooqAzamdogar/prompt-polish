@@ -36,8 +36,10 @@ const MEMBER = /\b[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+/y;
 // Spans that are taken whole before anything else, including the user's own
 // protected terms: a term inside a code block stays part of the block.
 const BLOCK_PATTERNS: RegExp[] = [
-  // Fenced code block, fences included.
-  /(```|~~~)[^\n]*\n[\s\S]*?\n[ \t]*\1/y,
+  // Fenced code block, fences included. A fence starts a line; three backticks in the middle of one do not.
+  /(?<=^[ \t]{0,120})(```|~~~)[^\n]*\n[\s\S]*?\n[ \t]*\1/my,
+  // A fence that is never closed: everything after it is taken as code, as an editor would show it.
+  /(?<=^[ \t]{0,120})(?:```|~~~)[^\n]*\n[\s\S]*$/my,
   // Inline code, backticks included.
   /`[^`\n]+`/y,
   // URL.
@@ -57,6 +59,8 @@ const FILE_NAME = /\b[\w-]+\.(?:tsx?|jsx?|mjs|cjs|json|py|rb|go|rs|java|kt|cs|cp
 const PATTERNS: RegExp[] = [
   // Double-quoted text that looks technical (an error message, a UI string with symbols).
   /"(?=[^"\n]{3,200}")(?=[^"\n]*(?:[:_{}()<>=\\/#]|\d|[a-z][A-Z]|\b(?:[Ee]rror|[Ee]xception|undefined|null|[Cc]annot|[Ff]ailed|[Ii]nvalid|[Uu]nexpected)\b))[^"\n]+"/y,
+  // A Copilot-style file mention, kept whole: #file:src/app.ts
+  /(?<![\w#])#file:[^\s,;)"'`]*[^\s,;)"'`.!?:]/y,
   // Call: foo(), res.json()
   /\b[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\(\)/y,
   PATH,

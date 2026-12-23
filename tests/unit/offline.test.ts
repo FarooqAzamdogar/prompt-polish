@@ -352,7 +352,9 @@ describe('sentence sorting', () => {
     ['When I click submit nothing happens.', false, 'context'],
     ['I tried clearing the cache.', true, 'context'],
     ['The dashboard is the main screen.', false, 'context'],
-    ['The dashboard is the main screen.', true, 'request'],
+    // A plain statement about the program is an observation, also after a request.
+    ['The dashboard is the main screen.', true, 'context'],
+    ['Email and password fields.', true, 'request'],
   ];
   for (const [sentence, seenRequest, role] of roles) {
     it(`reads "${sentence}"${seenRequest ? ' after a request' : ''} as ${role}`, () => {

@@ -206,7 +206,10 @@ describe('checklist blanks', () => {
 
   it('strips only unfilled checklist lines', () => {
     const text = 'Fix the form.\n\nExpected result: \nSteps to reproduce:\nNote: keep this\nUnknown label:\nBackground: we use React';
-    expect(stripBlankLabels(text)).toBe('Fix the form.\n\nNote: keep this\nUnknown label:\nBackground: we use React');
+    // "Steps to reproduce:" has a line of the author's right under it, so it is their heading and stays.
+    expect(stripBlankLabels(text)).toBe('Fix the form.\n\nSteps to reproduce:\nNote: keep this\nUnknown label:\nBackground: we use React');
+    expect(stripBlankLabels('Fix it.\n\nExpected result: \nSteps to reproduce: \nHow to check:')).toBe('Fix it.');
+    expect(stripBlankLabels('Expected result:\nThe form saves.\n\nWhat happens now:\nNothing.')).toBe('Expected result:\nThe form saves.\n\nWhat happens now:\nNothing.');
   });
 
   it('leaves text without checklist lines exactly as it is', () => {
@@ -439,7 +442,7 @@ describe('saved prompts', () => {
   });
 
   it('shows names and ids only, never the text', () => {
-    expect(savedItems([entry('a', 'A', 'the secret text')])).toEqual([{ id: 'a', name: 'A' }]);
+    expect(savedItems([entry('a', 'A', 'the secret text')])).toEqual([{ id: 'a', name: 'A', pinned: false }]);
   });
 
   it('makes ids the stored-list check accepts', () => {
@@ -643,7 +646,7 @@ describe('unfilled blank and repeated sentence tips', () => {
       'review <your file here> for security problems',
       'add tests for [TODO] in src/api.ts',
       'the error is FILL_THIS_IN when i run the build',
-      'refactor the parser. TODO: say which one',
+      'refactor the parser, the one in TBD',
     ]) {
       expect(has(text, 'looks like a blank that was never filled in')).toBe(true);
     }
