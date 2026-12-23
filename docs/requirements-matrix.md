@@ -1,0 +1,129 @@
+# Requirements and evidence
+
+Status as of 23 December 2026, build 0.1.0. PASS means the behaviour was observed in a test run on this build. NOT RUN means the code exists but was not exercised. BLOCKED means it could not be run on the build machine.
+
+Commands used, all exit code 0:
+
+```text
+npx tsc --noEmit                     type-check
+npx vitest run                       1,151 unit tests in 13 files
+node tests/integration/run.cjs       34 extension-host tests, VS Code 1.151.1, Windows 11
+npm run eval -- offline              built-in engine on the 30-case corpus
+npm run eval -- score evals/replies  30 model replies scored
+npm run package                      promptpolish-0.1.0.vsix
+code --install-extension ...         installed into a temporary profile
+node website/build.mjs               6 pages
+```
+
+## Extension
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| Sidebar view, command, shortcut, context menu | PASS (registration) | Integration: "activates and registers its commands". The shortcut and menu were not pressed by a person |
+| Selection workflow sends only the selection | PASS | Integration: "improves the selected text" |
+| No selection opens the panel and reads nothing | PASS | Integration: "opens the panel without reading the file" |
+| Streaming preview, marked unverified, actions disabled until validated | PASS (logic) / NOT RUN (visual) | Unit: preview tests in `rewrite.test.ts`, `stream.test.ts`. The rendered panel was not viewed by a person |
+| Editable output, edited marker, protected-text warning on edit | NOT RUN | Code in `extension.ts` `onEdited`; `findRemovedLiterals` unit tested |
+| Change list, provider and mode indicator, word diff | PASS (state) | Integration asserts `changes`, `providerLabel`, `diff` |
+| Cancel and stale-request handling | PASS (core) | Unit: cancellation and timeout. Stale-event guard in `extension.ts` not directly tested |
+| Original and prior result kept through errors | PASS | Integration: "keeps the text and the last accepted result" |
+| Copy | NOT RUN | Clipboard not exercised in tests |
+| Replace selection: captured range only, single undoable edit | PASS | Integration: three tests, including Undo and a second editor |
+| Multi-selection refused | NOT RUN | `captureSelection` returns `multiple`; no test |
+| Send to terminal: pick, confirm, never Enter, multi-line to clipboard | PASS (rules) / NOT RUN (host) | Unit: terminal-guard cases in `core.test.ts`. The picker and dialog are interactive and were not run |
+| Open comparison (diff view) | NOT RUN | |
+| Three modes | PASS (prompts built) | Unit: policy tests. Behaviour: evaluation below |
+| Anthropic and OpenAI providers behind one interface | PASS (mocked) / BLOCKED (live) | Unit: `providers.test.ts` with fake clients. No API key available |
+| Editor Language Model provider | NOT RUN | Type-checked. Needs a signed-in Copilot session |
+| No provider or model fallback | PASS | Unit: "an explicit choice never switches"; Anthropic request has no fallback fields |
+| Keys in SecretStorage, masked input, set, replace, delete | NOT RUN | Interactive. Read path used in integration test "asks for a key" |
+| Errors: missing key, auth, rate limit, quota, network, timeout, refusal, invalid output, empty input, too long | PASS | Unit: error mapping tables for both SDKs; rewrite tests |
+| No telemetry, no logging of prompts or keys | PASS (inspection and test) | Unit: "does not log anything", "never puts the prompt text in an error message". No telemetry code exists |
+| `polish_prompt` chat tool | PASS (registered) / NOT RUN (invoked) | Integration: tool listed in `vscode.lm.tools` |
+| `@polish` chat participant | Not built | Deprecated by VS Code. See `CHANGE_REQUESTS.md` CR-2 |
+| Webview CSP, allowlisted messages, text-only rendering | PASS (protocol) / NOT RUN (browser audit) | Unit: protocol cases in `core.test.ts` |
+
+## Rewriting
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| Strict JSON schema for every provider | PASS | Unit: `schema.test.ts` |
+| Streaming decoder handles split escapes and Unicode | PASS | Unit: every chunk size from 1 to 7 |
+| Protected spans: tokens, restoration, count validation | PASS | Unit: `protect.test.ts` |
+| Prompt encoded as data, separate from instructions | PASS | Unit: boundary test |
+| At least 10 messy prompts evaluated, including code, a non-English language and a very short one | PASS, with a caveat | 30 cases, two policies, 60 replies. Replies came from Claude Opus running as stand-in agents, one attempt per case, not from the production API. `evals/results/2026-12-22-claude-opus-subagents-30.md` |
+| 100% preservation of detected literals in accepted outputs | PASS on this run | 59 of 60 replies accepted, and the `literals` check passed for all 59. The one rejection was correct: `long-multi-task` under `baseline-1.0` dropped the second copy of a protected URL, so the extension refused the rewrite |
+| No known meaning-changing accepted output | FAIL (minor) | `structured-1.1`: `roman-urdu` dropped the clause "kaam nahi kar raha"; the local negation warning fired. `baseline-1.0`: three rewrites added something the user did not write (`stack-trace` adds "find and fix the cause", `regex-literal` adds "find out which one is causing the rejections", `sql-block` adds the criterion "returns the same results as the original"); no local warning fired for these. Reviewed by the implementing model, not by a person |
+| Real-provider run, latency, tokens, cost | BLOCKED | No API key |
+| 30-case corpus | PASS | 30 cases in `evals/corpus.ts`; `tests/unit/corpus.test.ts` checks ids, required literals and the protect/restore round trip. Not held out: the same model family wrote the cases and the policy |
+
+## Release
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| VSIX builds; contents checked | PASS | 9 files: manifest, README, LICENSE, `dist/extension.js`, 3 media files, plus package metadata |
+| VSIX installs in VS Code | PASS | Installed into a temporary profile as `promptpolish.promptpolish@0.1.0` |
+| VSIX installs and runs in Cursor | BLOCKED | Cursor not installed |
+| macOS and Linux | NOT RUN | |
+| CI | NOT RUN | `.github/workflows/ci.yml` is manual-only (`workflow_dispatch`) so pushes use no GitHub Actions minutes; never executed. The same steps run locally with `npm run verify` |
+| Lint | PASS | `npm run lint`: ESLint 10 with typescript-eslint type-aware rules, 0 errors and 0 warnings. Installed separately in `tools/lint` with TypeScript 5.9, because typescript-eslint cannot use TypeScript 7 |
+| Dependency audit | PASS (runtime) | `npm audit --omit=dev`: 0 vulnerabilities. Dev tooling: 2 moderate, both in `minimatch` under `@vscode/vsce` |
+| Secret scan | NOT RUN | No keys were available to leak; no scanner was run |
+| Screenshots | NOT DONE | The panel was never viewed by a person in this build |
+
+## Website
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| Static site builds | PASS | 6 pages |
+| Local links resolve | PASS | Scripted check of every `href` and `src` |
+| Demo uses real, labelled outputs and makes no requests | PASS (inspection) | Data generated from the evaluation results; CSP `default-src 'none'` |
+| Rendering, responsive layout, keyboard, contrast | NOT RUN | No browser was available |
+| Lighthouse | NOT RUN | |
+| Canonical links, sitemap, robots.txt | Deferred | Generated when `SITE_URL` is set, after a domain is chosen |
+| Next.js | Not used | See CR-8 |
+
+## Added after the first build
+
+| Feature | Status | Evidence |
+|---|---|---|
+| Wider literal protection (dotfiles, flag values, units, stack traces) | PASS | Unit: `features.test.ts`. Editor: `locks dotfiles, flag values, units and stack traces` |
+| Protected terms setting | PASS | Unit and editor tests; a rewrite that alters a term is rejected |
+| Local model without a key | PASS against a stand-in server, NOT RUN against Ollama or LM Studio | Unit: real HTTP round trip to a throwaway server on 127.0.0.1. Editor: setup card and unreachable-server message. Neither product was installed here |
+| Added and left-out content warnings | PASS as a heuristic | Unit tests; on the 60 saved replies it flags the known dropped clause and the three known added instructions, with one false alarm (`url` under `baseline-1.0`). It missed an inferred goal sentence in `stack-trace` under `structured-1.1` |
+| Undo one change, Restore rewrite | PASS (logic) | Unit and editor tests through the test API. The buttons were not clicked in a visible panel |
+| Token and cost display | PASS (logic) | Unit and editor tests with faked usage. No real provider response was seen. Built-in prices: Anthropic only, dated 2026-11-03 |
+| Session history, memory only | PASS (logic) | Unit and editor tests. The list was not looked at in a visible panel |
+
+## Added on 23 December 2026
+
+| Feature | Status | Evidence |
+|---|---|---|
+| Built-in engine, no LLM (default provider) | PASS for what it claims: English spelling and mechanics, sentence grouping, literals kept | Unit: `offline.test.ts` (127 tests, including all 30 corpus cases and a run with `fetch` removed). Editor: "the built-in engine works with no key, no provider and no network". Corpus: 30 of 30 accepted, 30 of 30 pass the automatic checks. Those checks measure that nothing was added, dropped or altered; they do not measure how much clearer the prompt became. 5 of the 30 cases are not English and come back unchanged |
+| Built-in engine: output quality judged by a person | NOT RUN | The 30 outputs were read by the author of the engine only |
+| Secret check before sending to an LLM | PASS (logic) | Unit: 14 secret formats found, 12 look-alikes not flagged. Editor: held, cancel, redact, send anyway, switch off. A pattern match; unknown formats are missed |
+| Answer open questions | PASS (logic) with a faked provider | Unit and editor tests. Whether a real model folds the answers in well was not observed |
+| Rewrite again: Shorter, More detail, Plainer | PASS (request content) | Unit and editor tests check what is sent. No real model's shorter or plainer output was seen |
+| Model per mode | PASS (selection) | Unit: `modelForMode`. Editor: "uses the model named for the mode". No request was made to the named models |
+| Local prompt tips | PASS as a heuristic, English only | Unit: 13 tests. Editor: "shows tips for the prompt as it is typed" |
+| Opt-in file name and language | PASS | Editor test opens a real file and checks the request carries the name and language, and not the folder or contents. Off by default |
+| Custom instructions | PASS (request content) | Unit and editor tests. Effect on a real model's output not observed |
+| Settings a project cannot override | NOT RUN | `scope: application` is declared in the manifest for the base URL, per-mode models, custom instructions and file context. No test opens a workspace that tries to override them |
+| Hard cases (`hard.test.ts`, 252 tests) | PASS after fixes | 31 hostile inputs of 50,000 characters each finish in under 3 seconds; 400 random prompts in three modes keep every literal, number and negation; 160 tool names and shorthand words are left alone; 7 mixed-language prompts keep their non-English words. Writing these tests found and fixed: scans that slowed quadratically (a 50,000-character paste could freeze the editor for 10 to 30 seconds), accented words being damaged, Roman Urdu "nahi" being altered, bug reports filed as constraints, a goal sentence moved above what "it" refers to, tool names being "corrected", and three input-validation gaps |
+| New panel parts seen by a person | NOT RUN | Secret notice, tips, question boxes, adjustment buttons and the file checkbox were exercised through the test API only |
+
+## Added later on 23 December 2026 (from a survey of similar tools)
+
+Sources for these features: open-source prompt improvers and prompt linters, offline grammar checkers (Harper, LanguageTool, retext, Vale styles), and the prompt-writing guides of Anthropic, OpenAI, GitHub Copilot and others. The survey was done by research agents reading the public pages; nothing from this project was sent to them.
+
+| Feature | Status | Evidence |
+|---|---|---|
+| Wrong-word patterns in the built-in engine | PASS for the listed patterns | Unit: `grammar.test.ts`, 109 sentences that must be fixed and 130 that must be left alone (counter-examples taken from Harper's and LanguageTool's own tests where they exist), quoted text, code punctuation, tokens, non-English text, 8 hostile inputs. Editor: "fixes a wrong word that is spelled correctly". Corpus: 30 of 30 still pass; the 4 outputs that changed were read and are correct |
+| Wrong-word patterns on real users' prompts | NOT RUN | Every test sentence was written for the test. No corpus of real prompts was available, so the false-fix rate in real use is unknown |
+| Wordy phrases in Shorter | PASS | Unit: 12 swaps, 8 look-alikes left alone, protected text untouched |
+| Prompt checklist and blanks | PASS as a heuristic, English only | Unit: 24 task guesses, scores, blanks, unfilled blanks ignored. Editor: "shows a checklist for the prompt and adds blanks for what is missing". Whether the task guess matches what people mean was not measured |
+| Layout: plain, Markdown, XML | PASS for the built-in engine; request content only for LLMs | Unit: exact output in each layout, same words in all three, no false "added text" warning for tags. Editor: "writes the sections as Markdown headings or XML tags". No real model was asked for a tagged layout |
+| Saved prompts | PASS (logic) | Unit: limits, replace by name, malformed stored data dropped, blanks filled without re-expansion. Editor: save, replace, refuse a secret, load with a blank filled, delete. The name box, the delete confirmation and survival across an editor restart were not exercised |
+| Add the open file's path and errors | PASS | Editor test sets real diagnostics on a document and checks the added text, that hints and file contents are left out, and that a file outside the project is named without its folder |
+| New tips: emphasis, repeated sentence, unfilled blank | PASS as heuristics | Unit tests with look-alikes that must stay quiet |
+| New panel parts seen by a person | NOT RUN | The checklist card, Layout box, Save button, saved list and Add buttons were exercised through the test API only |

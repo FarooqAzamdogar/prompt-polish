@@ -1,0 +1,75 @@
+# Security and privacy
+
+## What leaves your machine
+
+With the default setting, the built-in engine, PromptPolish makes no network request at all: the prompt is processed on your computer with a bundled word list.
+
+If you choose an LLM provider, PromptPolish makes one kind of network request: when you ask for a rewrite, it sends the prompt you selected or typed, together with its rewriting instructions, to that provider. If you switched on `promptPolish.context.activeFile`, the name and language of the open file go with it; the file's folder and contents never do. If you wrote `promptPolish.customInstructions`, they are part of the rewriting instructions.
+
+- **Anthropic or OpenAI:** the request goes from the extension host directly to the provider's API (or to the address in `promptPolish.openai.baseUrl`, if you set one), authenticated with your key.
+- **Editor language model:** the request goes through your editor's Language Model API, under the terms of whoever provides those models.
+
+Technical text is replaced by placeholder tokens in the prompt, but the request also carries the list of what each token stands for, so the provider receives that text too. The placeholders protect the text from being altered. They do not hide it.
+
+PromptPolish has no server, no account system, no telemetry and no analytics. It does not read files, index your workspace, read terminal output, or gather context. If you run the command with nothing selected, it opens the panel and reads nothing.
+
+What your provider does with the request, including how long it keeps it and what it charges, is governed by your agreement with that provider.
+
+## What is stored
+
+| Data | Where | Notes |
+|---|---|---|
+| API keys | The editor's SecretStorage | Entered through a masked input box. Never written to settings, logs, or the webview |
+| Mode, provider and model choices | Editor settings | No secrets |
+| Your prompts and results | Memory only | Held while the panel is open. Not written to disk by PromptPolish, with one exception in the next row |
+| Prompts you save | The editor's storage for this extension, as plain text | Written only when you press **Save**, never on its own. Not synced and not sent anywhere. Up to 50, each under 20,000 characters. Delete them from the Saved prompts list |
+
+## Safeguards
+
+- **Webview.** The panel loads one local stylesheet and one local script under a Content Security Policy of `default-src 'none'` with a per-load script nonce. It makes no network requests. Prompt text is rendered as text, never as HTML. Messages from the webview are checked against an allowlist and size limits before the host acts on them.
+- **Prompt injection.** The prompt is sent as JSON data, separate from the instructions. The model's reply is only ever treated as text for you to review. PromptPolish does not run it, and it has no tools the model could call.
+- **Reply validation.** A reply must be exactly `{ "improvedPrompt": string, "changes": string[] }`, within size limits, with every placeholder token intact. Anything else is rejected and your text is left unchanged.
+- **Replace selection.** Writes only to the document and range captured when you ran the command, only if that range still contains the same text, as one undoable edit.
+- **Send to terminal.** You choose the terminal and confirm. Only single-line text without control characters is typed, and Enter is never sent. Multi-line text is copied to the clipboard for you to paste.
+- **No silent fallback.** PromptPolish does not switch provider or model when a request fails or is refused.
+
+## Known limits
+
+- Detection of technical text is pattern-based. Text it does not recognise is protected only by the model's instructions. Review every result.
+- The local warnings about dropped negations, changed numbers and new technical text are heuristics. A result with no warnings can still have changed your meaning.
+- Before typing into a terminal, PromptPolish cannot tell what program is running there. The confirmation dialog says so. In a plain shell the text would land on the command line, unsubmitted.
+- On 22 December 2026 `npm audit --omit=dev` reported no known vulnerabilities in the two runtime dependencies. The development tooling had two moderate advisories, both in `minimatch` under `@vscode/vsce`, which is not shipped in the extension. No secret scanner has been run.
+
+## Reporting a problem
+
+No public issue tracker exists yet. Until one does, report security problems privately to the project owner.
+
+## Session history
+
+The panel can list the last 10 rewrites of the current window so you can reopen them. They are held in the extension's memory only. They are not written to disk, settings, logs or the editor's stored state, and they are gone when the window closes or reloads. Set `promptPolish.history.enabled` to `false` to turn the list off, which also clears it.
+
+## Local model servers
+
+When `promptPolish.openai.baseUrl` points at `localhost`, `127.0.0.1` or `[::1]`, PromptPolish sends the prompt to that address without an API key (a fixed placeholder is sent in its place). Only loopback addresses are treated this way; any other address still requires a key. PromptPolish cannot verify what the local server does with the prompt.
+
+## Secret check
+
+Before a prompt goes to an LLM provider that is not on this computer, PromptPolish looks in it for text shaped like a credential: common API key and token formats, private key blocks, passwords inside URLs, and `password=`-style assignments. If it finds any, nothing is sent until you choose to remove them, send anyway, or cancel. The warning shows the kind of secret and its first four characters, never the whole value, and nothing about it is stored or logged.
+
+This is a pattern match, not a guarantee. It can miss a secret in a format it does not know, such as a plain word used as a password, and it can flag a harmless string. Treat it as a second pair of eyes, not as permission to paste secrets.
+
+## Saved prompts
+
+Saving is the one place PromptPolish writes a prompt to disk, and it happens only when you press **Save** and give a name. The text is stored unencrypted in the editor's own storage, so anything that can read your editor profile can read it. If the prompt looks like it contains a password, key or token, PromptPolish asks before saving; the same pattern match as the secret check, with the same limits. The panel receives the names of saved prompts, not their text. What is read back from storage is checked, and an entry that is malformed is dropped.
+
+## Adding from the open file
+
+**Its path** and **Its errors** act only when you press them. **Its errors** copies the errors and warnings the editor already shows for the file in front of you; PromptPolish does not read the file. **Its path** adds the path relative to the project, or the bare file name for a file outside the project, so a folder name from elsewhere on your disk is not added. What is added appears in your prompt, where you can see and edit it, and is sent only if you then improve the prompt with an LLM provider.
+
+## Settings a project cannot change
+
+`promptPolish.openai.baseUrl`, the per-mode model settings, `promptPolish.customInstructions` and `promptPolish.context.activeFile` are read from your user settings only. A repository's own `.vscode/settings.json` cannot point your prompts and API key at another server, add instructions to your rewrites, or switch on file context.
+
+## The built-in engine
+
+The built-in engine reads one file, the word list shipped inside the extension (`data/words-en.txt`), and writes nothing. It does not learn from your prompts and keeps no record of them.
