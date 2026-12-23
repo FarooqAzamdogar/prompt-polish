@@ -10,12 +10,15 @@ export interface SavedPrompt {
   text: string;
   /** Milliseconds since the epoch. */
   saved: number;
+  /** Kept at the top of the list. */
+  pinned?: boolean;
 }
 
 /** What the panel shows for one saved prompt: its name, not its text. */
 export interface SavedItem {
   id: string;
   name: string;
+  pinned: boolean;
 }
 
 export const LIBRARY_LIMIT = 50;
@@ -53,13 +56,19 @@ export function parseLibrary(raw: unknown): SavedPrompt[] {
   const out: SavedPrompt[] = [];
   for (const entry of Array.from(raw as unknown[])) {
     if (!entry || typeof entry !== 'object') continue;
-    const { id, name, text, saved } = entry as Record<string, unknown>;
+    const { id, name, text, saved, pinned } = entry as Record<string, unknown>;
     if (typeof id !== 'string' || !ID.test(id) || seen.has(id)) continue;
     if (typeof text !== 'string' || !text.trim() || text.length > MAX_SAVED_CHARS) continue;
     const clean = cleanName(name);
     if (!clean) continue;
     seen.add(id);
-    out.push({ id, name: clean, text, saved: typeof saved === 'number' && Number.isFinite(saved) ? saved : 0 });
+    out.push({
+      id,
+      name: clean,
+      text,
+      saved: typeof saved === 'number' && Number.isFinite(saved) ? saved : 0,
+      ...(pinned === true ? { pinned: true } : {}),
+    });
     if (out.length === LIBRARY_LIMIT) break;
   }
   return out;
@@ -86,15 +95,115 @@ export function addSaved(list: readonly SavedPrompt[], name: string, text: strin
   const rest = list.filter((entry) => entry.name.toLowerCase() !== clean.toLowerCase());
   const replaced = rest.length !== list.length;
   if (!replaced && list.length >= LIBRARY_LIMIT) return { kind: 'full' };
-  return { kind: 'saved', list: [{ id, name: clean, text, saved }, ...rest], replaced };
+  // A prompt saved again under its name keeps its pin.
+  const pinned = list.some((entry) => entry.pinned && entry.name.toLowerCase() === clean.toLowerCase());
+  return { kind: 'saved', list: [{ id, name: clean, text, saved, ...(pinned ? { pinned: true } : {}) }, ...rest], replaced };
 }
 
 export function removeSaved(list: readonly SavedPrompt[], id: string): SavedPrompt[] {
   return list.filter((entry) => entry.id !== id);
 }
 
+/** What the panel lists: pinned prompts first, each group newest first. */
 export function savedItems(list: readonly SavedPrompt[]): SavedItem[] {
-  return list.map(({ id, name }) => ({ id, name }));
+  const items = list.map(({ id, name, pinned }) => ({ id, name, pinned: pinned === true }));
+  return [...items.filter((item) => item.pinned), ...items.filter((item) => !item.pinned)];
+}
+
+/** Pins a saved prompt to the top of the list, or unpins it. */
+export function togglePinned(list: readonly SavedPrompt[], id: string): SavedPrompt[] {
+  return list.map((entry) => {
+    if (entry.id !== id) return entry;
+    const { pinned, ...rest } = entry;
+    return pinned ? rest : { ...rest, pinned: true };
+  });
+}
+
+export const LIBRARY_FILE_FORMAT = 'promptpolish-library';
+/** A backup file larger than this is refused unread. */
+export const MAX_LIBRARY_FILE_CHARS = 2_000_000;
+
+/** The saved prompts as the text of a backup file. Ids are left out: they mean nothing on another computer. */
+export function serializeLibrary(list: readonly SavedPrompt[]): string {
+  const prompts = list.map(({ name, text, saved, pinned }) => ({ name, text, saved, ...(pinned ? { pinned: true } : {}) }));
+  return `${JSON.stringify({ format: LIBRARY_FILE_FORMAT, version: 1, prompts }, null, 2)}\n`;
+}
+
+export type ImportResult =
+  | { kind: 'imported'; list: SavedPrompt[]; added: number; same: number; renamed: number; skipped: number }
+  | { kind: 'notALibrary' | 'tooLarge' };
+
+export const IMPORT_MESSAGES: Record<Exclude<ImportResult['kind'], 'imported'>, string> = {
+  notALibrary: 'That file is not a PromptPolish saved-prompts file. Nothing was imported.',
+  tooLarge: 'That file is too large to be a PromptPolish saved-prompts file. Nothing was imported.',
+};
+
+/**
+ * Adds the prompts of a backup file to the list. Nothing already saved is
+ * changed or removed: a prompt that is already there word for word is passed
+ * over, and one whose name is taken by different text is added under a new
+ * name. Entries that are malformed, or that do not fit, are counted as
+ * skipped.
+ */
+export function importLibrary(list: readonly SavedPrompt[], fileText: string, makeId: () => string = makeSavedId): ImportResult {
+  if (fileText.length > MAX_LIBRARY_FILE_CHARS) return { kind: 'tooLarge' };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fileText.replace(/^\ufeff/, ''));
+  } catch {
+    return { kind: 'notALibrary' };
+  }
+  if (!parsed || typeof parsed !== 'object') return { kind: 'notALibrary' };
+  const file = parsed as Record<string, unknown>;
+  if (file.format !== LIBRARY_FILE_FORMAT || !Array.isArray(file.prompts)) return { kind: 'notALibrary' };
+
+  const out = [...list];
+  let added = 0;
+  let same = 0;
+  let renamed = 0;
+  let skipped = 0;
+  const taken = new Set(out.map((entry) => entry.id));
+  for (const raw of Array.from(file.prompts as unknown[])) {
+    const entry = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+    const text = entry.text;
+    let name = cleanName(entry.name);
+    if (typeof text !== 'string' || !text.trim() || text.length > MAX_SAVED_CHARS || !name) {
+      skipped++;
+      continue;
+    }
+    const existing = out.find((saved) => saved.name.toLowerCase() === name.toLowerCase());
+    if (existing?.text === text) {
+      same++;
+      continue;
+    }
+    if (out.length >= LIBRARY_LIMIT) {
+      skipped++;
+      continue;
+    }
+    if (existing) {
+      const base = name.slice(0, MAX_SAVED_NAME - 14).trim();
+      let candidate = `${base} (imported)`;
+      for (let n = 2; out.some((saved) => saved.name.toLowerCase() === candidate.toLowerCase()); n++) candidate = `${base} (imported ${n})`;
+      name = candidate;
+      renamed++;
+    }
+    let id = makeId();
+    for (let attempt = 0; attempt < 20 && (taken.has(id) || !ID.test(id)); attempt++) id = makeSavedId();
+    if (taken.has(id) || !ID.test(id)) {
+      skipped++;
+      continue;
+    }
+    taken.add(id);
+    out.push({
+      id,
+      name,
+      text,
+      saved: typeof entry.saved === 'number' && Number.isFinite(entry.saved) ? entry.saved : 0,
+      ...(entry.pinned === true ? { pinned: true } : {}),
+    });
+    added++;
+  }
+  return { kind: 'imported', list: out, added, same, renamed, skipped };
 }
 
 export function makeSavedId(random: () => number = Math.random): string {

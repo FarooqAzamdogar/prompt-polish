@@ -33,6 +33,16 @@ export interface PanelHandlers {
   savePrompt(text: string): void;
   openSaved(id: string): void;
   deleteSaved(id: string): void;
+  pinSaved(id: string): void;
+  exportLibrary(): void;
+  importLibrary(): void;
+  /** Write this text as a reusable command file. */
+  exportPrompt(text: string): void;
+  useTemplate(text: string): void;
+  addInstructions(text: string): void;
+  addSelection(text: string): void;
+  addFiles(text: string): void;
+  addChanges(text: string): void;
   /** Add to the prompt, given its text as currently typed. */
   addBlanks(text: string): void;
   addFile(text: string): void;
@@ -72,6 +82,7 @@ export function initialPanelState(mode: Mode): PanelState {
     brief: null,
     format: 'plain',
     saved: [],
+    pathTips: [],
   };
 }
 
@@ -217,6 +228,38 @@ export class PolishViewProvider implements vscode.WebviewViewProvider {
       case 'deleteSaved':
         this.handlers.deleteSaved(message.id);
         break;
+      case 'pinSaved':
+        this.handlers.pinSaved(message.id);
+        break;
+      case 'exportLibrary':
+        this.handlers.exportLibrary();
+        break;
+      case 'importLibrary':
+        this.handlers.importLibrary();
+        break;
+      case 'exportPrompt':
+        this.handlers.exportPrompt(message.text);
+        break;
+      case 'template':
+        this.recordEdit('original', message.text);
+        this.handlers.useTemplate(message.text);
+        break;
+      case 'addInstructions':
+        this.recordEdit('original', message.text);
+        this.handlers.addInstructions(message.text);
+        break;
+      case 'addSelection':
+        this.recordEdit('original', message.text);
+        this.handlers.addSelection(message.text);
+        break;
+      case 'addFiles':
+        this.recordEdit('original', message.text);
+        this.handlers.addFiles(message.text);
+        break;
+      case 'addChanges':
+        this.recordEdit('original', message.text);
+        this.handlers.addChanges(message.text);
+        break;
       case 'addBlanks':
         this.recordEdit('original', message.text);
         this.handlers.addBlanks(message.text);
@@ -322,9 +365,14 @@ export class PolishViewProvider implements vscode.WebviewViewProvider {
   </section>
 
   <div class="actions" id="editor-facts">
-    <span class="legend">Add from the open file:</span>
-    <button id="add-file" class="secondary" title="Adds the path of the file open in the editor to your prompt">Its path</button>
-    <button id="add-problems" class="secondary" title="Adds the errors and warnings the editor shows for the open file to your prompt">Its errors</button>
+    <span class="legend">Add to your prompt:</span>
+    <button id="add-template" class="secondary" title="Starts the prompt from labelled lines for one kind of task, for you to fill in">Template…</button>
+    <button id="add-file" class="secondary" title="Adds the path of the file open in the editor">Open file's path</button>
+    <button id="add-problems" class="secondary" title="Adds the errors and warnings the editor shows for the open file">Its errors</button>
+    <button id="add-selection" class="secondary" title="Adds the code you selected in the editor, as a code block">Selected code</button>
+    <button id="add-files" class="secondary" title="Adds the paths of files you pick. Their contents are not read">Files…</button>
+    <button id="add-changes" class="secondary" title="Adds the Git branch and the names of files with uncommitted changes. Names only, no contents">Git changes</button>
+    <button id="add-instructions" class="secondary" title="Adds standing instructions you choose, such as: make a plan first">Instruction…</button>
   </div>
 
   <label class="check" for="context-toggle">
@@ -340,6 +388,7 @@ export class PolishViewProvider implements vscode.WebviewViewProvider {
     <button id="terminal" class="secondary" disabled>Send to terminal</button>
     <button id="compare" class="secondary" disabled>Open comparison</button>
     <button id="save" class="secondary" disabled title="Keeps this prompt on this computer until you delete it">Save</button>
+    <button id="export" class="secondary" disabled title="Writes this prompt as a reusable command file for Claude Code, Copilot, Codex or Gemini CLI, or as plain Markdown">Export as file…</button>
     <button id="restore" class="secondary" hidden>Restore rewrite</button>
   </div>
 
@@ -382,10 +431,17 @@ export class PolishViewProvider implements vscode.WebviewViewProvider {
     <button id="history-clear" class="secondary">Clear history</button>
   </details>
 
-  <details id="saved" hidden>
+  <details id="saved">
     <summary>Saved prompts <span id="saved-count"></span></summary>
     <p class="legend">Kept on this computer until you delete them. Choose one to load it into Your prompt. A blank such as {{file}} is asked for when you load it.</p>
+    <label for="saved-filter" id="saved-filter-label" class="legend" hidden>Find a saved prompt</label>
+    <input type="text" id="saved-filter" class="answer" maxlength="80" hidden>
     <ul id="saved-list" class="history"></ul>
+    <p id="saved-empty" class="legend">Nothing saved yet. Choose Save to keep a prompt.</p>
+    <div class="actions">
+      <button id="saved-export" class="secondary" title="Writes all saved prompts to a file you choose, as a backup or to move them to another computer">Back up to a file…</button>
+      <button id="saved-import" class="secondary" title="Adds the prompts of a backup file. Nothing already saved is changed">Import from a file…</button>
+    </div>
   </details>
 
   <script nonce="${nonce}" src="${script.toString()}"></script>

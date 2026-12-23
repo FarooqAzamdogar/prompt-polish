@@ -675,7 +675,7 @@ async function run() {
       let saved = api.panelState().saved;
       assert.equal(saved.length, 1);
       assert.equal(saved[0].name, 'Review template');
-      assert.deepEqual(Object.keys(saved[0]).sort(), ['id', 'name'], 'the panel is given the name, not the text');
+      assert.deepEqual(Object.keys(saved[0]).sort(), ['id', 'name', 'pinned'], 'the panel is given the name, not the text');
 
       // The same name again replaces the entry.
       assert.equal(await api.savePrompt('Review {{file}} for {{focus}} problems.', 'review TEMPLATE'), 'replaced');
@@ -773,6 +773,243 @@ async function run() {
           // Windows may still hold the file; the temp folder is cleaned up by the system.
         }
       }
+    },
+
+    async 'registers the commands added for templates, backups and MCP setup'() {
+      const commands = await vscode.commands.getCommands(true);
+      for (const id of ['promptPolish.useTemplate', 'promptPolish.exportLibrary', 'promptPolish.importLibrary', 'promptPolish.copyMcpSetup']) {
+        assert.ok(commands.includes(id), `command ${id} is registered`);
+      }
+    },
+
+    async 'starts from a template and adds standing instructions the user chose'() {
+      api.setProvider(undefined);
+      api.edited('original', '');
+      await api.useTemplate('bug');
+      let state = api.panelState();
+      assert.ok(state.original.startsWith('Fix this bug.\n\nFile or function: \nWhat happens now: '), state.original);
+      assert.equal(state.brief.taskLabel, 'Bug fix');
+
+      // Text that is already there is kept, and only the missing lines are added.
+      api.edited('original', 'the login page crashes\n\nExpected result: the dashboard opens');
+      await api.useTemplate('bug');
+      state = api.panelState();
+      assert.ok(state.original.startsWith('the login page crashes\n\nExpected result: the dashboard opens\n\nFile or function: '), state.original);
+      assert.equal((state.original.match(/Expected result:/g) || []).length, 1);
+      await api.useTemplate('not-a-kind');
+      assert.equal(api.panelState().original, state.original, 'an unknown template changes nothing');
+
+      // Empty template lines do not reach the improved prompt.
+      await api.improve(api.panelState().original, 'fix');
+      state = api.panelState();
+      assert.equal(state.error, null);
+      assert.equal(state.improved, 'The login page crashes.\n\nExpected result: the dashboard opens.');
+
+      api.edited('original', 'fix the login crash in src/auth/login.ts');
+      await api.addInstructions(['plan', 'tests', 'nope']);
+      state = api.panelState();
+      assert.equal(
+        state.original,
+        'fix the login crash in src/auth/login.ts\n\nMake a plan first and show it to me before changing any code.\nRun the tests when you are done, and keep going until they pass.',
+      );
+      await api.addInstructions(['plan']);
+      assert.equal(api.panelState().original, state.original, 'a line that is already there is not added twice');
+    },
+
+    async 'adds the selected code and picked files to the prompt'() {
+      api.setProvider(undefined);
+      const { editor } = await openDocument('line one\nfunction getUsrName(user) {\n  retrun user.profile.name\n}\nline five\n');
+      api.edited('original', 'this funtion returns undefined, fix it');
+
+      // Nothing selected: nothing is added.
+      editor.selection = new vscode.Selection(0, 0, 0, 0);
+      api.addSelection();
+      assert.equal(api.panelState().original, 'this funtion returns undefined, fix it');
+
+      editor.selection = new vscode.Selection(1, 0, 4, 0);
+      api.addSelection();
+      let state = api.panelState();
+      assert.match(
+        state.original,
+        /^this funtion returns undefined, fix it\n\nSelected code from `Untitled-\d+`, lines 2 to 4:\n```\nfunction getUsrName\(user\) \{\n {2}retrun user\.profile\.name\n\}\n```$/,
+      );
+      assert.ok(!state.original.includes('line one') && !state.original.includes('line five'), 'only the selection is added');
+
+      // The code comes back from a rewrite untouched, while the sentence above it is fixed.
+      await api.improve(state.original, 'fix');
+      state = api.panelState();
+      assert.equal(state.error, null);
+      assert.ok(state.improved.startsWith('This function returns undefined, fix it'), state.improved);
+      assert.ok(state.improved.includes('  retrun user.profile.name\n}'), 'the code is unchanged');
+
+      const settings = vscode.workspace.getConfiguration('promptPolish');
+      const root = vscode.workspace.workspaceFolders[0].uri;
+      const inside = [vscode.Uri.joinPath(root, 'src', 'components', 'UserCard.tsx'), vscode.Uri.joinPath(root, 'utils', 'formatter.ts')];
+      const outside = vscode.Uri.file(require('node:path').join(require('node:os').tmpdir(), 'pp-somewhere-else', 'notes.md'));
+      try {
+        api.edited('original', 'look at these');
+        await api.addFiles([...inside, outside]);
+        assert.equal(api.panelState().original, 'look at these\n\nFiles: `src/components/UserCard.tsx`, `utils/formatter.ts`, `notes.md`');
+        assert.ok(!api.panelState().original.includes('pp-somewhere-else'), 'a folder outside the project is not added');
+
+        await settings.update('fileReference', 'at', vscode.ConfigurationTarget.Global);
+        await waitFor(() => vscode.workspace.getConfiguration('promptPolish').get('fileReference') === 'at', 'the reference style is set');
+        api.edited('original', 'look at these');
+        await api.addFiles(inside);
+        assert.equal(api.panelState().original, 'look at these\n\nFiles: @src/components/UserCard.tsx @utils/formatter.ts');
+
+        await settings.update('fileReference', 'hash', vscode.ConfigurationTarget.Global);
+        await waitFor(() => vscode.workspace.getConfiguration('promptPolish').get('fileReference') === 'hash', 'the reference style is set');
+        api.edited('original', 'look at this');
+        await api.addFiles(inside.slice(0, 1));
+        assert.equal(api.panelState().original, 'look at this\n\nFile: #file:src/components/UserCard.tsx');
+      } finally {
+        await settings.update('fileReference', undefined, vscode.ConfigurationTarget.Global);
+      }
+    },
+
+    async 'points out a file path that is not in the project and suggests the real one'() {
+      api.setProvider(undefined);
+      const settings = vscode.workspace.getConfiguration('promptPolish');
+      api.edited('original', 'fix getUsrName in src/componets/UserCard.tsx and check utils/formater.ts and docs/plan.md, see also src/components/UserCard.tsx');
+      await api.pathsChecked();
+      assert.deepEqual(api.panelState().pathTips, [
+        '`src/componets/UserCard.tsx` was not found in this project. Did you mean `src/components/UserCard.tsx`?',
+        '`utils/formater.ts` was not found in this project. Did you mean `utils/formatter.ts`?',
+        '`docs/plan.md` was not found in this project. Check the spelling, or ignore this if the file is new.',
+      ]);
+
+      // The rewrite itself still leaves the path exactly as typed.
+      await api.improve(api.panelState().original, 'fix');
+      assert.ok(api.panelState().improved.includes('src/componets/UserCard.tsx'));
+
+      api.edited('original', 'fix src/components/UserCard.tsx');
+      await api.pathsChecked();
+      assert.deepEqual(api.panelState().pathTips, [], 'a path that exists is not mentioned');
+
+      try {
+        await settings.update('promptCheck.paths', false, vscode.ConfigurationTarget.Global);
+        await waitFor(() => vscode.workspace.getConfiguration('promptPolish').get('promptCheck.paths') === false, 'the path check is off');
+        api.edited('original', 'fix src/componets/UserCard.tsx');
+        await api.pathsChecked();
+        assert.deepEqual(api.panelState().pathTips, [], 'switched off: nothing is looked up');
+      } finally {
+        await settings.update('promptCheck.paths', undefined, vscode.ConfigurationTarget.Global);
+      }
+    },
+
+    async 'adds the Git branch and the names of changed files when asked'() {
+      api.setProvider(undefined);
+      if (process.env.PROMPTPOLISH_TEST_GIT !== '1') return 'skipped: git is not installed, so the test project is not a repository';
+      const file = vscode.Uri.joinPath(vscode.workspace.workspaceFolders[0].uri, 'utils', 'formatter.ts');
+      await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(file));
+      let result = 'none';
+      for (let i = 0; i < 60 && result !== 'added'; i++) {
+        api.edited('original', 'review my changes');
+        result = await api.addChanges();
+        // The Git extension finds the repository a moment after the window opens.
+        if (result !== 'added') await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      if (result !== 'added') return `skipped: the Git extension did not report the repository in 30 seconds (last answer: ${result})`;
+      const original = api.panelState().original;
+      assert.ok(original.startsWith('review my changes\n\nGit branch: `pp-test-branch`\nFiles with uncommitted changes: '), original);
+      assert.ok(original.includes('`utils/formatter.ts`') && original.includes('`src/components/UserCard.tsx`'), original);
+      assert.ok(!original.includes('export const format'), 'file contents are not added');
+      return undefined;
+    },
+
+    async 'pins a saved prompt, backs the list up to a file and imports it again'() {
+      api.setProvider(undefined);
+      const fs = require('node:fs');
+      const backup = vscode.Uri.file(require('node:path').join(fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'pp-backup-')), 'saved.json'));
+      assert.equal(await api.exportLibrary(backup), 'empty', 'nothing to back up yet');
+      assert.equal(await api.savePrompt('First prompt text', 'First'), 'saved');
+      assert.equal(await api.savePrompt('Second prompt text', 'Second'), 'saved');
+      const first = api.panelState().saved.find((item) => item.name === 'First');
+      await api.pinSaved(first.id);
+      assert.deepEqual(api.panelState().saved.map((item) => [item.name, item.pinned]), [['First', true], ['Second', false]]);
+
+      assert.equal(await api.exportLibrary(backup), 'written');
+      const written = JSON.parse(fs.readFileSync(backup.fsPath, 'utf8'));
+      assert.equal(written.format, 'promptpolish-library');
+      assert.deepEqual(written.prompts.map((prompt) => [prompt.name, prompt.text, prompt.pinned === true]), [['Second', 'Second prompt text', false], ['First', 'First prompt text', true]]);
+
+      // Importing over the same list adds nothing; after deleting, it brings both back, pin included.
+      assert.equal(await api.importLibrary(backup), 'added 0, same 2, renamed 0, skipped 0');
+      for (const item of api.panelState().saved) await api.deleteSaved(item.id);
+      assert.deepEqual(api.panelState().saved, []);
+      assert.equal(await api.importLibrary(backup), 'added 2, same 0, renamed 0, skipped 0');
+      assert.deepEqual(api.panelState().saved.map((item) => [item.name, item.pinned]), [['First', true], ['Second', false]]);
+
+      fs.writeFileSync(backup.fsPath, '{"not": "a library"}');
+      assert.equal(await api.importLibrary(backup), 'notALibrary');
+      assert.equal(api.panelState().saved.length, 2, 'a file of the wrong kind changes nothing');
+      for (const item of api.panelState().saved) await api.deleteSaved(item.id);
+      fs.rmSync(require('node:path').dirname(backup.fsPath), { recursive: true, force: true });
+    },
+
+    async 'writes a prompt as a command file only where told, and never over an existing file unasked'() {
+      api.setProvider(undefined);
+      const fs = require('node:fs');
+      const pathModule = require('node:path');
+      const folder = fs.mkdtempSync(pathModule.join(require('node:os').tmpdir(), 'pp-export-'));
+      const target = vscode.Uri.file(folder);
+      const text = 'Review the diff for security problems.\nLook at {{file name}} first.';
+      try {
+        const skill = await api.exportPrompt(text, 'claude', 'Security review', target);
+        // Windows spells the drive letter in either case.
+        assert.equal(skill.toLowerCase(), pathModule.join(folder, '.claude', 'skills', 'security-review', 'SKILL.md').toLowerCase());
+        assert.equal(fs.readFileSync(skill, 'utf8'), `---\ndescription: "Security review"\n---\n\n${text}\n`);
+
+        assert.equal(await api.exportPrompt('different text', 'claude', 'Security review', target), 'exists');
+        assert.ok(fs.readFileSync(skill, 'utf8').includes('Review the diff'), 'the existing file is untouched');
+        await api.exportPrompt('different text', 'claude', 'Security review', target, true);
+        assert.ok(fs.readFileSync(skill, 'utf8').includes('different text'), 'replaced when told to');
+
+        const copilot = await api.exportPrompt(text, 'copilot', 'Security review', target);
+        assert.ok(fs.readFileSync(copilot, 'utf8').endsWith('Look at ${input:file_name} first.\n'));
+        const gemini = await api.exportPrompt(text, 'gemini', 'Security review', target);
+        assert.ok(gemini.endsWith(pathModule.join('.gemini', 'commands', 'security-review.toml')));
+
+        assert.equal(await api.exportPrompt('  ', 'claude', 'x', target), 'empty');
+        assert.equal(await api.exportPrompt(text, 'claude', '!!!', target), 'noName');
+        assert.equal(await api.exportPrompt(text, 'word', 'x', target), 'cancelled', 'an unknown kind writes nothing');
+        assert.equal(await api.exportPrompt('deploy with token ghp_' + 'a1B2c3D4e5'.repeat(4), 'claude', 'Deploy', target), 'secret');
+        assert.ok(!fs.existsSync(pathModule.join(folder, '.claude', 'skills', 'deploy')), 'text that looks like a secret is not written');
+      } finally {
+        fs.rmSync(folder, { recursive: true, force: true });
+      }
+    },
+
+    async 'gives the setup text for the MCP server that ships with the extension'() {
+      const fs = require('node:fs');
+      const cursor = JSON.parse(api.mcpSetup('cursor'));
+      const file = cursor.mcpServers.promptpolish.args[0];
+      assert.equal(cursor.mcpServers.promptpolish.command, 'node');
+      assert.ok(file.endsWith('/dist/mcp.js'), file);
+      assert.ok(fs.existsSync(file), 'the server file is part of the extension');
+      assert.ok(api.mcpSetup('claude-code').startsWith('claude mcp add promptpolish -- node "'));
+      assert.deepEqual(Object.keys(JSON.parse(api.mcpSetup('vscode'))), ['servers']);
+      assert.equal(api.mcpSetup('emacs'), '');
+    },
+
+    async 'keeps a negation, a tool name and unfenced code through the built-in engine'() {
+      api.setProvider(undefined);
+      await api.improve('you musnt push to main, restart it with sudo and rerank the evals', 'fix');
+      let state = api.panelState();
+      assert.equal(state.error, null);
+      assert.equal(state.improved, "You mustn't push to main, restart it with sudo and rerank the evals.");
+
+      await api.improve('run these:\nnpm install\nnpm run build\nthen tell me what fails', 'detailed');
+      state = api.panelState();
+      assert.ok(state.improved.includes('npm install\nnpm run build'), state.improved);
+      assert.ok(state.changes.some((change) => change.includes('look like code')), state.changes.join(' | '));
+
+      // Its own layout is left alone when polished again.
+      await api.improve("The page is slow. Fix it. Don't change the api.", 'improve');
+      const once = api.panelState().improved;
+      await api.improve(once, 'improve');
+      assert.equal(api.panelState().improved, once);
     },
 
     async 'asks for a key when no provider is configured'() {

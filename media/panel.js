@@ -55,6 +55,17 @@
     saved: $('saved'),
     savedCount: $('saved-count'),
     savedList: $('saved-list'),
+    savedFilter: $('saved-filter'),
+    savedFilterLabel: $('saved-filter-label'),
+    savedEmpty: $('saved-empty'),
+    savedExport: $('saved-export'),
+    savedImport: $('saved-import'),
+    exportFile: $('export'),
+    addTemplate: $('add-template'),
+    addSelection: $('add-selection'),
+    addFiles: $('add-files'),
+    addChanges: $('add-changes'),
+    addInstructions: $('add-instructions'),
   };
 
   const MODE_LABELS = { fix: 'Fix only', improve: 'Improve', detailed: 'Detailed' };
@@ -159,16 +170,24 @@
   }
 
   function renderSaved(items, busy) {
-    els.saved.hidden = items.length === 0;
     els.savedCount.textContent = '(' + items.length + ')';
+    els.savedEmpty.hidden = items.length > 0;
+    els.savedExport.disabled = busy || items.length === 0;
+    els.savedImport.disabled = busy;
+    // A search box is only worth the space once the list is long.
+    const searchable = items.length > 5;
+    els.savedFilter.hidden = !searchable;
+    els.savedFilterLabel.hidden = !searchable;
+    const wanted = searchable ? els.savedFilter.value.trim().toLowerCase() : '';
     els.savedList.textContent = '';
     for (const item of items) {
+      if (wanted && !item.name.toLowerCase().includes(wanted)) continue;
       const li = document.createElement('li');
       li.className = 'saved-row';
       const open = document.createElement('button');
       open.className = 'link';
       open.disabled = busy;
-      open.textContent = item.name;
+      open.textContent = (item.pinned ? '★ ' : '') + item.name;
       open.title = 'Load into Your prompt';
       open.addEventListener('click', () => send({ type: 'openSaved', id: item.id }));
       const remove = document.createElement('button');
@@ -177,7 +196,14 @@
       remove.textContent = 'Delete';
       remove.setAttribute('aria-label', 'Delete saved prompt ' + item.name);
       remove.addEventListener('click', () => send({ type: 'deleteSaved', id: item.id }));
+      const pin = document.createElement('button');
+      pin.className = 'secondary remove';
+      pin.disabled = busy;
+      pin.textContent = item.pinned ? 'Unpin' : 'Pin';
+      pin.setAttribute('aria-label', (item.pinned ? 'Unpin saved prompt ' : 'Pin saved prompt ') + item.name);
+      pin.addEventListener('click', () => send({ type: 'pinSaved', id: item.id }));
       li.appendChild(open);
+      li.appendChild(pin);
       li.appendChild(remove);
       els.savedList.appendChild(li);
     }
@@ -246,6 +272,8 @@
     // Save keeps the improved prompt once there is a verified one, otherwise the prompt as typed.
     els.save.disabled = busy || !(ready || els.original.value.trim().length > 0);
     els.save.title = ready ? 'Keeps the improved prompt on this computer until you delete it' : 'Keeps your prompt on this computer until you delete it';
+    els.exportFile.disabled = els.save.disabled;
+    for (const el of [els.addTemplate, els.addSelection, els.addFiles, els.addChanges, els.addInstructions]) el.disabled = busy;
     els.addFile.disabled = busy;
     els.addProblems.disabled = busy;
     els.briefBlanks.disabled = busy;
@@ -302,8 +330,9 @@
 
     els.secrets.hidden = !state.secretWarning;
     fillList(els.secretList, state.secretWarning || []);
-    els.hints.hidden = (state.hints || []).length === 0 || busy;
-    fillList(els.hintList, state.hints || []);
+    const tips = (state.hints || []).concat(state.pathTips || []);
+    els.hints.hidden = tips.length === 0 || busy;
+    fillList(els.hintList, tips);
 
     els.contextToggle.checked = Boolean(state.contextEnabled);
     els.contextToggle.disabled = busy;
@@ -361,7 +390,21 @@
     const ready = state && state.phase === 'idle' && state.verified && els.improved.value.trim().length > 0;
     send({ type: 'save', text: ready ? els.improved.value : els.original.value });
   });
+  els.exportFile.addEventListener('click', () => {
+    const ready = state && state.phase === 'idle' && state.verified && els.improved.value.trim().length > 0;
+    send({ type: 'exportPrompt', text: ready ? els.improved.value : els.original.value });
+  });
+  els.savedExport.addEventListener('click', () => send({ type: 'exportLibrary' }));
+  els.savedImport.addEventListener('click', () => send({ type: 'importLibrary' }));
+  els.savedFilter.addEventListener('input', () => {
+    if (state) renderSaved(state.saved || [], state.phase !== 'idle');
+  });
   for (const [el, type] of [
+    [els.addTemplate, 'template'],
+    [els.addSelection, 'addSelection'],
+    [els.addFiles, 'addFiles'],
+    [els.addChanges, 'addChanges'],
+    [els.addInstructions, 'addInstructions'],
     [els.briefBlanks, 'addBlanks'],
     [els.addFile, 'addFile'],
     [els.addProblems, 'addProblems'],

@@ -53,8 +53,10 @@ export interface PanelState {
   brief: { taskLabel: string; score: number; items: BriefItem[]; canAddBlanks: boolean } | null;
   /** How section labels are written in a structured rewrite. */
   format: OutputFormat;
-  /** Prompts the user chose to keep, newest first. Names only. */
+  /** Prompts the user chose to keep: pinned ones first, then newest first. Names only. */
   saved: SavedItem[];
+  /** File paths named in the prompt that were not found in the open project, one line each. */
+  pathTips: string[];
 }
 
 export type SecretDecision = 'redact' | 'send' | 'cancel';
@@ -84,7 +86,13 @@ export type WebviewMessage =
   | { type: 'format'; format: OutputFormat }
   /** Keep this text in the saved prompts. The host asks for a name. */
   | { type: 'save'; text: string }
-  | { type: 'openSaved' | 'deleteSaved'; id: string }
+  | { type: 'openSaved' | 'deleteSaved' | 'pinSaved'; id: string }
+  /** Write the saved prompts to a backup file, or add the prompts of one. The host asks where. */
+  | { type: 'exportLibrary' | 'importLibrary' }
+  /** Write this text as a reusable command file. The host asks for the kind and the name. */
+  | { type: 'exportPrompt'; text: string }
+  /** Add a template, chosen instructions, the selected code, picked files or the Git changes to the prompt. */
+  | { type: 'template' | 'addInstructions' | 'addSelection' | 'addFiles' | 'addChanges'; text: string }
   /** Add blank lines for the missing checklist items, the open file's path, or its errors to the prompt. */
   | { type: 'addBlanks' | 'addFile' | 'addProblems'; text: string };
 
@@ -117,6 +125,8 @@ export function parseWebviewMessage(raw: unknown): WebviewMessage | undefined {
     case 'clear':
     case 'restoreRewrite':
     case 'clearHistory':
+    case 'exportLibrary':
+    case 'importLibrary':
       return { type: message.type };
     case 'revert':
       return isIndex(message.index) && isText(message.text) ? { type: 'revert', index: message.index, text: message.text } : undefined;
@@ -141,11 +151,18 @@ export function parseWebviewMessage(raw: unknown): WebviewMessage | undefined {
       return isOutputFormat(message.format) ? { type: 'format', format: message.format } : undefined;
     case 'openSaved':
     case 'deleteSaved':
+    case 'pinSaved':
       return isSavedId(message.id) ? { type: message.type, id: message.id } : undefined;
     case 'save':
     case 'addBlanks':
     case 'addFile':
     case 'addProblems':
+    case 'exportPrompt':
+    case 'template':
+    case 'addInstructions':
+    case 'addSelection':
+    case 'addFiles':
+    case 'addChanges':
       return isText(message.text) ? { type: message.type, text: message.text } : undefined;
     case 'improve':
       return isText(message.text) && isMode(message.mode)

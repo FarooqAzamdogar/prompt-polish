@@ -1,11 +1,14 @@
 import { readFileSync } from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { registerPolishTool } from './chat/tool';
 import { KeyStore } from './commands/keys';
-import { reviewPrompt, withBlanks } from './core/brief';
+import { formatChangedFiles, formatFileRefs, formatSelection, isFileRefStyle, SELECTION_MESSAGES, type FileRefStyle } from './core/attach';
+import { isTemplateKind, reviewPrompt, TASK_LABELS, TEMPLATE_KINDS, withBlanks, withTemplate } from './core/brief';
 import { diffStats, diffWords, revertChange } from './core/diff';
 import { toPolishError, type ErrorAction } from './core/errors';
+import { buildExport, EXPORT_MESSAGES, EXPORT_TARGETS, isExportKind, type ExportKind } from './core/exportFile';
 import { SessionHistory } from './core/history';
 import {
   addSaved,
@@ -13,25 +16,33 @@ import {
   defaultName,
   fillVariables,
   findVariables,
+  IMPORT_MESSAGES,
+  importLibrary,
   makeSavedId,
+  MAX_LIBRARY_FILE_CHARS,
   parseLibrary,
   removeSaved,
   SAVE_MESSAGES,
   savedItems,
+  serializeLibrary,
+  togglePinned,
   type SavedPrompt,
 } from './core/library';
 import { normalizeContext, normalizeInstructions, type FileContext, type Refinement } from './core/policy';
-import { appendBlock, formatFileLine, formatProblems, type Problem } from './core/problems';
+import { checkNamedPaths, describeMissingPaths, findNamedPaths, type FolderReader } from './core/paths';
+import { appendBlock, formatProblems, type Problem } from './core/problems';
 import { checkPrompt } from './core/promptCheck';
 import { findRemovedLiterals, normalizeTerms } from './core/protect';
 import { extractOpenQuestions, withAnswers } from './core/questions';
 import { rewritePrompt } from './core/rewrite';
 import { describeSecrets, findSecrets, redactSecrets } from './core/secrets';
+import { addStandardLines, isStandardLineId, STANDARD_LINES } from './core/standardLines';
 import { isMode, isOutputFormat, type Mode, type OutputFormat, type Provider, type RewriteOutcome } from './core/types';
 import { customPrice, describeUsage, priceFor } from './core/usage';
 import { ComparisonView } from './editor/comparison';
 import { captureSelection, REPLACE_MESSAGES, replaceSnapshot, type SelectionSnapshot } from './editor/selection';
 import { sendToTerminal } from './editor/terminal';
+import { isMcpClient, MCP_CLIENTS, mcpSetup, type McpClient } from './mcp/config';
 import { AnthropicProvider, type AnthropicEffort } from './providers/anthropic';
 import { localEndpoint } from './providers/local';
 import { modelForMode } from './providers/models';
@@ -69,6 +80,41 @@ export interface TestApi {
   addBlanks(): void;
   addFile(): void;
   addProblems(): void;
+  useTemplate(kind: string): Promise<void>;
+  addInstructions(ids: string[]): Promise<void>;
+  addSelection(): void;
+  /** Adds these files' paths without opening the file picker. */
+  addFiles(uris: vscode.Uri[]): Promise<void>;
+  /** Returns what happened: 'added', 'nothing', or 'none' when no Git repository is known. */
+  addChanges(): Promise<string>;
+  /** Resolves once the named-path check for the current prompt has finished. */
+  pathsChecked(): Promise<void>;
+  pinSaved(id: string): Promise<void>;
+  /** Writes the saved prompts to this file, without asking where. */
+  exportLibrary(target: vscode.Uri): Promise<string>;
+  importLibrary(source: vscode.Uri): Promise<string>;
+  /** Writes the prompt as a command file under this folder, without asking. Returns what happened, or the file's path. */
+  exportPrompt(text: string, kind: string, name: string, folder: vscode.Uri, replace?: boolean): Promise<string>;
+  mcpSetup(client: string): string;
+}
+
+/** The parts of the built-in Git extension's API that are used here. */
+interface GitChange {
+  uri: vscode.Uri;
+}
+interface GitRepository {
+  rootUri: vscode.Uri;
+  state: {
+    HEAD?: { name?: string };
+    workingTreeChanges: GitChange[];
+    indexChanges: GitChange[];
+    mergeChanges?: GitChange[];
+    untrackedChanges?: GitChange[];
+  };
+}
+interface GitApi {
+  repositories: GitRepository[];
+  getRepository(uri: vscode.Uri): GitRepository | null;
 }
 
 function config(): vscode.WorkspaceConfiguration {
@@ -89,6 +135,12 @@ function protectedTerms(): string[] {
 function outputFormat(): OutputFormat {
   const format = config().get<unknown>('outputFormat');
   return isOutputFormat(format) ? format : 'plain';
+}
+
+/** How a file is written when it is added to a prompt. */
+function fileRefStyle(): FileRefStyle {
+  const style = config().get<unknown>('fileReference');
+  return isFileRefStyle(style) ? style : 'plain';
 }
 
 /** Where saved prompts are kept in the editor's storage for this extension. */
@@ -245,6 +297,7 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
     };
 
     panel.update({ phase: 'working', error: null, mode, canReplace: Boolean(selection), secretWarning: null, ...checksFor(text) });
+    refreshPaths(text);
     try {
       const provider = await resolveProvider(mode);
       // The built-in engine and a model on this computer send nothing out, so they get no
@@ -307,10 +360,72 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
     };
   }
 
+  /** Counts the named-path checks, so a slow one that has been overtaken is dropped. */
+  let pathRun = 0;
+  let pathWork: Promise<void> = Promise.resolve();
+
+  /**
+   * Looks up the file paths the prompt names in the open project and lists the ones that are
+   * not there. Only paths the author typed are looked at, and only whether they exist.
+   */
+  function refreshPaths(text: string): void {
+    const run = ++pathRun;
+    const folders = vscode.workspace.workspaceFolders ?? [];
+    const cfg = config();
+    const wanted = folders.length > 0 && cfg.get<boolean>('promptCheck.enabled', true) && cfg.get<boolean>('promptCheck.paths', true);
+    const named = wanted ? findNamedPaths(text) : [];
+    const show = (tips: string[]) => {
+      if (run === pathRun && JSON.stringify(tips) !== JSON.stringify(panel.current.pathTips)) panel.update({ pathTips: tips });
+    };
+    if (named.length === 0) {
+      show([]);
+      pathWork = Promise.resolve();
+      return;
+    }
+    const listings = new Map<string, Promise<string[]>>();
+    const reader: FolderReader = {
+      async exists(relativePath) {
+        for (const folder of folders) {
+          try {
+            await vscode.workspace.fs.stat(vscode.Uri.joinPath(folder.uri, ...relativePath.split('/')));
+            return true;
+          } catch {
+            // not in this folder
+          }
+        }
+        return false;
+      },
+      list(relativeFolder) {
+        let listing = listings.get(relativeFolder);
+        if (!listing) {
+          listing = (async () => {
+            const names: string[] = [];
+            for (const folder of folders) {
+              try {
+                const uri = relativeFolder ? vscode.Uri.joinPath(folder.uri, ...relativeFolder.split('/')) : folder.uri;
+                for (const [name] of await vscode.workspace.fs.readDirectory(uri)) names.push(name);
+              } catch {
+                // not a folder here
+              }
+            }
+            return names;
+          })();
+          listings.set(relativeFolder, listing);
+        }
+        return listing;
+      },
+    };
+    pathWork = checkNamedPaths(named, reader).then(
+      (findings) => show(describeMissingPaths(findings)),
+      () => show([]),
+    );
+  }
+
   /** Puts text the host built into the Your prompt box and refreshes what is shown about it. */
   function setPrompt(text: string): void {
     panel.setOriginal(text);
     panel.update(checksFor(text));
+    refreshPaths(text);
   }
 
   function notice(message: string): void {
@@ -413,8 +528,296 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
     }
     const inProject = document.uri.scheme === 'file' && vscode.workspace.getWorkspaceFolder(document.uri) !== undefined;
     const name = inProject ? vscode.workspace.asRelativePath(document.uri, false) : path.basename(document.uri.path);
-    const line = formatFileLine(name);
+    const line = formatFileRefs([name], fileRefStyle());
     if (line) setPrompt(appendBlock(text, line));
+  }
+
+  /** A file's path as it is written into a prompt: relative to the project, or the bare name outside one. */
+  function promptPath(uri: vscode.Uri): string {
+    const inProject = uri.scheme === 'file' && vscode.workspace.getWorkspaceFolder(uri) !== undefined;
+    return inProject ? vscode.workspace.asRelativePath(uri, false) : path.basename(uri.path);
+  }
+
+  /** Adds the paths of files the user picks. The files are not opened or read. */
+  async function addFiles(text: string, given?: vscode.Uri[]): Promise<void> {
+    if (panel.current.phase !== 'idle') return;
+    const picked =
+      given ??
+      (await vscode.window.showOpenDialog({
+        canSelectMany: true,
+        canSelectFiles: true,
+        canSelectFolders: false,
+        defaultUri: vscode.workspace.workspaceFolders?.[0]?.uri,
+        openLabel: 'Add to prompt',
+        title: 'PromptPolish: files to name in the prompt',
+      }));
+    if (!picked || picked.length === 0 || panel.current.phase !== 'idle') return;
+    const line = formatFileRefs(picked.map(promptPath), fileRefStyle());
+    // The box may have been typed in while the picker was open: add to what it holds now.
+    if (line) setPrompt(appendBlock(given ? text : panel.current.original, line));
+  }
+
+  /** Adds the code selected in the editor as a code block, with its file and line range. */
+  function addSelection(text: string): void {
+    if (panel.current.phase !== 'idle') return;
+    const editor = vscode.window.activeTextEditor;
+    const document = openDocument();
+    if (!editor || !document || editor.document !== document) {
+      notice(SELECTION_MESSAGES.empty);
+      return;
+    }
+    if (editor.selections.length > 1) {
+      notice('there are several selections. Select one block of code.');
+      return;
+    }
+    const range = editor.selection;
+    // A selection that ends at the start of a line does not include that line.
+    const lastLine = range.end.character === 0 && range.end.line > range.start.line ? range.end.line : range.end.line + 1;
+    const block = formatSelection(promptPath(document.uri), range.start.line + 1, lastLine, document.getText(range), document.languageId);
+    if (block.kind !== 'block') {
+      notice(SELECTION_MESSAGES[block.kind]);
+      return;
+    }
+    setPrompt(appendBlock(text, block.text));
+  }
+
+  /** The Git repository of the open file, or the only one there is. */
+  async function gitRepository(): Promise<GitRepository | undefined> {
+    try {
+      const extension = vscode.extensions.getExtension<{ enabled?: boolean; getAPI(version: 1): GitApi }>('vscode.git');
+      if (!extension) return undefined;
+      const exports = extension.isActive ? extension.exports : await extension.activate();
+      if (exports.enabled === false) return undefined;
+      const api = exports.getAPI(1);
+      const document = openDocument();
+      const fromFile = document?.uri.scheme === 'file' ? api.getRepository(document.uri) : null;
+      if (fromFile) return fromFile;
+      const folder = vscode.workspace.workspaceFolders?.[0];
+      return (folder && api.getRepository(folder.uri)) ?? (api.repositories.length === 1 ? api.repositories[0] : undefined);
+    } catch {
+      return undefined; // no Git extension in this editor, or Git is not installed
+    }
+  }
+
+  /** Adds the branch name and the names of files with uncommitted changes. No file contents and no diff. */
+  async function addChanges(text: string): Promise<string> {
+    if (panel.current.phase !== 'idle') return 'busy';
+    const repository = await gitRepository();
+    if (!repository) {
+      notice('no Git repository was found for the open file or folder.');
+      return 'none';
+    }
+    const { state } = repository;
+    const changes = [...state.indexChanges, ...state.workingTreeChanges, ...(state.mergeChanges ?? []), ...(state.untrackedChanges ?? [])];
+    const root = repository.rootUri.fsPath;
+    const names = changes.map((change) => path.relative(root, change.uri.fsPath)).filter((name) => name && !name.startsWith('..'));
+    const block = formatChangedFiles(state.HEAD?.name, names);
+    if (!block || panel.current.phase !== 'idle') {
+      notice('Git reports no branch and no uncommitted changes.');
+      return 'nothing';
+    }
+    setPrompt(appendBlock(text, block));
+    return 'added';
+  }
+
+  /** Starts the prompt from the labelled lines for one kind of task. With no `given` kind the user picks one. */
+  async function useTemplate(text: string, given?: string): Promise<void> {
+    if (panel.current.phase !== 'idle') return;
+    let kind: string | undefined = given;
+    if (kind === undefined) {
+      const picked = await vscode.window.showQuickPick(
+        TEMPLATE_KINDS.map((id) => ({ label: TASK_LABELS[id], id })),
+        { title: 'PromptPolish: start from a template', placeHolder: 'What kind of task is this prompt for?' },
+      );
+      kind = picked?.id;
+    }
+    if (!isTemplateKind(kind) || panel.current.phase !== 'idle') return;
+    selection = undefined;
+    panel.update({ canReplace: false });
+    setPrompt(withTemplate(given === undefined ? panel.current.original : text, kind));
+  }
+
+  /** Adds standing instructions the user chooses, such as "make a plan first", as ordinary sentences. */
+  async function addInstructions(text: string, given?: string[]): Promise<void> {
+    if (panel.current.phase !== 'idle') return;
+    let ids = given;
+    if (!ids) {
+      const picked = await vscode.window.showQuickPick(
+        STANDARD_LINES.map((line) => ({ label: line.label, detail: line.text, id: line.id })),
+        { canPickMany: true, title: 'PromptPolish: add standing instructions', placeHolder: 'Tick the instructions to add to your prompt' },
+      );
+      ids = picked?.map((item) => item.id);
+    }
+    if (!ids || panel.current.phase !== 'idle') return;
+    const result = addStandardLines(given ? text : panel.current.original, ids.filter(isStandardLineId));
+    if (result.added > 0) setPrompt(result.text);
+  }
+
+  async function pinSaved(id: string): Promise<void> {
+    if (library.some((saved) => saved.id === id)) await storeLibrary(togglePinned(library, id));
+  }
+
+  /** Writes every saved prompt to a file the user chooses, as a backup or to move them to another computer. */
+  async function exportLibrary(given?: vscode.Uri): Promise<string> {
+    if (library.length === 0) {
+      notice('there are no saved prompts to back up.');
+      return 'empty';
+    }
+    const target =
+      given ??
+      (await vscode.window.showSaveDialog({
+        title: 'PromptPolish: back up saved prompts',
+        defaultUri: vscode.Uri.joinPath(vscode.workspace.workspaceFolders?.[0]?.uri ?? vscode.Uri.file(os.homedir()), 'promptpolish-saved-prompts.json'),
+        filters: { JSON: ['json'] },
+      }));
+    if (!target) return 'cancelled';
+    await vscode.workspace.fs.writeFile(target, new TextEncoder().encode(serializeLibrary(library)));
+    vscode.window.setStatusBarMessage(`PromptPolish: ${library.length} saved prompts written to ${path.basename(target.fsPath)}`, 4000);
+    return 'written';
+  }
+
+  /** Adds the prompts of a backup file to the saved prompts. Nothing already saved is changed. */
+  async function importLibraryFile(given?: vscode.Uri): Promise<string> {
+    const source =
+      given ??
+      (
+        await vscode.window.showOpenDialog({
+          title: 'PromptPolish: import saved prompts',
+          canSelectMany: false,
+          filters: { JSON: ['json'] },
+          openLabel: 'Import',
+        })
+      )?.[0];
+    if (!source) return 'cancelled';
+    let content: string;
+    try {
+      const { size } = await vscode.workspace.fs.stat(source);
+      if (size > MAX_LIBRARY_FILE_CHARS * 4) {
+        notice(IMPORT_MESSAGES.tooLarge);
+        return 'tooLarge';
+      }
+      content = new TextDecoder('utf-8').decode(await vscode.workspace.fs.readFile(source));
+    } catch {
+      notice('that file could not be read. Nothing was imported.');
+      return 'unreadable';
+    }
+    const result = importLibrary(library, content);
+    if (result.kind !== 'imported') {
+      notice(IMPORT_MESSAGES[result.kind]);
+      return result.kind;
+    }
+    if (result.added > 0) await storeLibrary(result.list);
+    const parts = [`${result.added} added`];
+    if (result.renamed > 0) parts.push(`${result.renamed} of them under a new name because the name was taken`);
+    if (result.same > 0) parts.push(`${result.same} already saved`);
+    if (result.skipped > 0) parts.push(`${result.skipped} skipped (unusable, or the list is full)`);
+    notice(`import finished: ${parts.join(', ')}.`);
+    return `added ${result.added}, same ${result.same}, renamed ${result.renamed}, skipped ${result.skipped}`;
+  }
+
+  /**
+   * Writes a prompt as a reusable command file for a coding agent. The user chooses the kind and
+   * the name and confirms the file before anything is written; an existing file is only replaced
+   * when they say so.
+   */
+  async function exportPrompt(text: string, given?: { kind: string; name: string; folder: vscode.Uri; replace?: boolean }): Promise<string> {
+    if (!text.trim()) {
+      notice(EXPORT_MESSAGES.empty);
+      return 'empty';
+    }
+    if (findSecrets(text).length > 0) {
+      if (given) return 'secret';
+      const choice = await vscode.window.showWarningMessage(
+        'PromptPolish: this prompt looks like it contains a password, key or token. A command file is plain text, and is usually committed with the project. Remove it before exporting.',
+        { modal: true },
+        'Export anyway',
+      );
+      if (choice !== 'Export anyway') return 'secret';
+    }
+    let kind: ExportKind | undefined;
+    if (given) {
+      kind = isExportKind(given.kind) ? given.kind : undefined;
+    } else {
+      const picked = await vscode.window.showQuickPick(
+        EXPORT_TARGETS.map((target) => ({ label: target.label, detail: target.detail, target: target.kind })),
+        { title: 'PromptPolish: export as a file', placeHolder: 'Which kind of file?' },
+      );
+      kind = picked?.target;
+    }
+    if (!kind) return 'cancelled';
+    const name =
+      given?.name ??
+      (await vscode.window.showInputBox({
+        title: 'PromptPolish: name of the command',
+        prompt: 'A short name. It becomes the file name, in lowercase with hyphens.',
+        value: defaultName(text),
+        validateInput: (value) => (buildExport('markdown', value, 'x').kind === 'file' ? undefined : 'Use at least one letter or digit.'),
+      }));
+    if (name === undefined) return 'cancelled';
+    const built = buildExport(kind, name, text);
+    if (built.kind !== 'file') {
+      notice(EXPORT_MESSAGES[built.kind]);
+      return built.kind;
+    }
+
+    const folders = vscode.workspace.workspaceFolders ?? [];
+    let target: vscode.Uri | undefined;
+    let confirmed = false;
+    if (given) {
+      target = vscode.Uri.joinPath(given.folder, ...built.relativePath.split('/'));
+    } else if (kind === 'markdown' || folders.length === 0) {
+      // No project to put it in, or a plain file: the save box asks where, and about replacing.
+      target = await vscode.window.showSaveDialog({
+        title: 'PromptPolish: export as a file',
+        defaultUri: vscode.Uri.joinPath(folders[0]?.uri ?? vscode.Uri.file(os.homedir()), path.posix.basename(built.relativePath)),
+      });
+      confirmed = true;
+    } else {
+      const folder = folders.length === 1 ? folders[0] : await vscode.window.showWorkspaceFolderPick({ placeHolder: 'Which project gets the file?' });
+      if (folder) target = vscode.Uri.joinPath(folder.uri, ...built.relativePath.split('/'));
+    }
+    if (!target) return 'cancelled';
+
+    let exists = true;
+    try {
+      await vscode.workspace.fs.stat(target);
+    } catch {
+      exists = false;
+    }
+    if (given) {
+      if (exists && !given.replace) return 'exists';
+    } else if (!confirmed) {
+      const action = exists ? 'Replace' : 'Write file';
+      const question = exists
+        ? `${built.relativePath} already exists in this project. Replace it?`
+        : `Write ${built.relativePath} in this project?`;
+      if ((await vscode.window.showWarningMessage(question, { modal: true }, action)) !== action) return 'cancelled';
+    }
+    await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(target, '..'));
+    await vscode.workspace.fs.writeFile(target, new TextEncoder().encode(built.content));
+    if (!given) {
+      void vscode.window.showInformationMessage(`PromptPolish: wrote ${built.relativePath}.`, 'Open file').then((choice) => {
+        if (choice === 'Open file' && target) void vscode.window.showTextDocument(target);
+      });
+    }
+    return target.fsPath;
+  }
+
+  /** The text that connects an MCP client to the built-in engine, for the user to paste. */
+  function mcpSetupText(client: McpClient): string {
+    return mcpSetup(client, path.join(context.extensionPath, 'dist', 'mcp.js'));
+  }
+
+  async function copyMcpSetup(): Promise<void> {
+    const picked = await vscode.window.showQuickPick(
+      MCP_CLIENTS.map((client) => ({ label: client.label, detail: client.detail, id: client.id })),
+      { title: 'PromptPolish: MCP server setup', placeHolder: 'Which tool should be able to call PromptPolish?' },
+    );
+    if (!picked) return;
+    await vscode.env.clipboard.writeText(mcpSetupText(picked.id));
+    void vscode.window.showInformationMessage(
+      `PromptPolish: the setup for ${picked.label} is on the clipboard (${picked.detail}). The server needs Node.js on your PATH, uses the built-in engine only, and sends nothing anywhere. Copy it again after you update PromptPolish, because the folder name changes.`,
+    );
   }
 
   /** Adds the errors and warnings the editor already shows for the open file. The file itself is not read. */
@@ -551,6 +954,7 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
       mode: entry.outcome.mode,
       canReplace: false,
     });
+    refreshPaths(entry.original);
   }
 
   function clearHistory(): void {
@@ -564,6 +968,7 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
     if (field === 'original') {
       const checks = checksFor(text);
       if (JSON.stringify(checks) !== JSON.stringify({ hints: panel.current.hints, brief: panel.current.brief })) panel.update(checks);
+      refreshPaths(text);
       return;
     }
     if (field !== 'improved' || !accepted || !panel.current.verified || panel.current.phase !== 'idle') return;
@@ -586,6 +991,7 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
     accepted = undefined;
     heldForSecrets = undefined;
     approvedWithSecrets = undefined;
+    pathRun++;
     const fresh = initialPanelState(panel.current.mode);
     panel.update({
       ...fresh,
@@ -659,6 +1065,15 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
     savePrompt: (text) => void savePrompt(text),
     openSaved: (id) => void openSaved(id),
     deleteSaved: (id) => void deleteSaved(id),
+    pinSaved: (id) => void pinSaved(id),
+    exportLibrary: () => void exportLibrary(),
+    importLibrary: () => void importLibraryFile(),
+    exportPrompt: (text) => void exportPrompt(text),
+    useTemplate: (text) => void useTemplate(text),
+    addInstructions: (text) => void addInstructions(text),
+    addSelection,
+    addFiles: (text) => void addFiles(text),
+    addChanges: (text) => void addChanges(text),
     addBlanks,
     addFile,
     addProblems,
@@ -694,6 +1109,13 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
       await improve(captured.snapshot.text, configuredMode());
     }),
 
+    vscode.commands.registerCommand('promptPolish.useTemplate', async () => {
+      await panel.reveal();
+      await useTemplate(panel.current.original);
+    }),
+    vscode.commands.registerCommand('promptPolish.exportLibrary', () => exportLibrary()),
+    vscode.commands.registerCommand('promptPolish.importLibrary', () => importLibraryFile()),
+    vscode.commands.registerCommand('promptPolish.copyMcpSetup', () => copyMcpSetup()),
     vscode.commands.registerCommand('promptPolish.setApiKey', () => keys.promptAndStore()),
     vscode.commands.registerCommand('promptPolish.clearApiKey', () => keys.promptAndDelete()),
 
@@ -708,11 +1130,15 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
       }
       if (event.affectsConfiguration('promptPolish.history.enabled') && !historyEnabled()) clearHistory();
       if (event.affectsConfiguration('promptPolish.context.activeFile')) refreshContext();
-      if (event.affectsConfiguration('promptPolish.promptCheck.enabled')) panel.update(checksFor(panel.current.original));
+      if (event.affectsConfiguration('promptPolish.promptCheck')) {
+        panel.update(checksFor(panel.current.original));
+        refreshPaths(panel.current.original);
+      }
       if (event.affectsConfiguration('promptPolish.outputFormat') && panel.current.format !== outputFormat()) {
         panel.update({ format: outputFormat() });
       }
     }),
+    vscode.workspace.onDidChangeWorkspaceFolders(() => refreshPaths(panel.current.original)),
     vscode.window.onDidChangeActiveTextEditor(() => {
       if (contextEnabled()) refreshContext();
     }),
@@ -749,6 +1175,17 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
       addBlanks: () => addBlanks(panel.current.original),
       addFile: () => addFile(panel.current.original),
       addProblems: () => addProblems(panel.current.original),
+      useTemplate: (kind) => useTemplate(panel.current.original, kind),
+      addInstructions: (ids) => addInstructions(panel.current.original, ids),
+      addSelection: () => addSelection(panel.current.original),
+      addFiles: (uris) => addFiles(panel.current.original, uris),
+      addChanges: () => addChanges(panel.current.original),
+      pathsChecked: () => pathWork,
+      pinSaved,
+      exportLibrary,
+      importLibrary: importLibraryFile,
+      exportPrompt: (text, kind, name, folder, replace) => exportPrompt(text, { kind, name, folder, replace }),
+      mcpSetup: (client) => (isMcpClient(client) ? mcpSetupText(client) : ''),
     };
   }
   return undefined;
