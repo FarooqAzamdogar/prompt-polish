@@ -32,7 +32,7 @@ PromptPolish sits between your first draft and the agent:
 
 It is one open-source extension (MIT) for VS Code and Cursor. The default is a built-in engine that runs on your computer with fixed rules: no AI model, no key, no cost. If you want a model to reword the prompt, you can switch to your own Anthropic or OpenAI key, a local model, or the models built into your editor.
 
-> **Status: version 0.2.1.** Tested on VS Code 1.151.1 on Windows. Not yet run in Cursor, on macOS or on Linux. The built-in engine is fully tested; the optional LLM providers have not yet made a request to a real Anthropic or OpenAI account. See [Tested compatibility](#tested-compatibility).
+> **Status: version 0.2.2.** Tested on VS Code 1.151.1 on Windows. Not yet run in Cursor, on macOS or on Linux. The built-in engine is fully tested; the optional LLM providers have not yet made a request to a real Anthropic or OpenAI account. See [Tested compatibility](#tested-compatibility).
 
 ## How it works
 
@@ -76,13 +76,13 @@ All 30 test prompts with the built-in engine's output are in [evals/results](eva
 
 PromptPolish is not on a marketplace yet. Install it from a `.vsix` file:
 
-1. Download `promptpolish-0.2.1.vsix` from the [latest release](https://github.com/FarooqAzamdogar/prompt-polish/releases/latest), or build it yourself (see [Package a .vsix](#package-a-vsix)).
+1. Download `promptpolish-0.2.2.vsix` from the [latest release](https://github.com/FarooqAzamdogar/prompt-polish/releases/latest), or build it yourself (see [Package a .vsix](#package-a-vsix)).
 2. In VS Code or Cursor, open the Command Palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS), run **Extensions: Install from VSIX...**, and choose the file.
 
    From a terminal, the VS Code equivalent is:
 
    ```bash
-   code --install-extension promptpolish-0.2.1.vsix
+   code --install-extension promptpolish-0.2.2.vsix
    ```
 
 It needs VS Code 1.100 or later, or an editor built on that version or later.
@@ -422,7 +422,7 @@ npm install
 npm run package
 ```
 
-This writes `promptpolish-0.2.1.vsix` in the project folder. List what is inside it with `npx vsce ls`.
+This writes `promptpolish-0.2.2.vsix` in the project folder. List what is inside it with `npx vsce ls`.
 
 ## Project layout
 

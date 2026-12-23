@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.2 (24 December 2026)
 
+- **The publisher is now `FarooqAzam`**, ready for the VS Code Marketplace. This changes the extension's full name from `promptpolish.promptpolish` to `FarooqAzam.promptpolish`, so an editor sees it as a different extension: if you installed an earlier file, uninstall that one first. Settings keep their names (`promptPolish.*`). Saved prompts and stored API keys belong to the old extension and do not carry over; back up saved prompts to a file before uninstalling and import them afterwards.
 - The repository is public, and the extension can be downloaded from the GitHub release page.
 - The packaged README now has its links rewritten to point at GitHub, so they work on an extension marketplace page.
 

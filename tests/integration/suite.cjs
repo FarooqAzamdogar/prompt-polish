@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const vscode = require('vscode');
 
-const EXTENSION_ID = 'promptpolish.promptpolish';
+const EXTENSION_ID = 'FarooqAzam.promptpolish';
 
 /** A provider that replies like a model that fixed the spelling and kept every token. */
 function fakeProvider(transform) {

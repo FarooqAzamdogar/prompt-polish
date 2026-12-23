@@ -27,6 +27,8 @@ if (!chrome) throw new Error('Chrome was not found. Set CHROME_PATH to its progr
 const pictures = [
   ['media/logo.svg', 'media/icon.png', 256, 256],
   ['media/logo.svg', 'website/assets/apple-touch-icon.png', 180, 180],
+  // For the publisher profile on the extension marketplace, which asks for 128 by 128.
+  ['media/logo.svg', 'docs/assets/publisher-logo-128.png', 128, 128],
   ['website/assets/social-card.svg', 'website/assets/social-card.png', 1200, 630],
 ];
 
