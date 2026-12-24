@@ -6,7 +6,7 @@ Commands used, all exit code 0:
 
 ```text
 npx tsc --noEmit                     type-check
-npx vitest run                       1,438 unit tests in 16 files
+npx vitest run                       1,440 unit tests in 16 files
 node tests/integration/run.cjs       43 extension-host tests, VS Code 1.151.1, Windows 11
 node tools/mcp-check/check.mjs       MCP server against the official MCP client library 1.32.3
 npm run eval -- offline              built-in engine on the 30-case corpus
@@ -185,6 +185,7 @@ A test agent ran 516 realistic prompts, about 1,420 single words and 22 timing i
 | Builds from a fresh clone | PASS | `npm ci` and `npm run site` in a new clone of the pushed code |
 | Netlify building from the repository | NOT RUN | The project is not linked to the GitHub repository; the site was uploaded from this PC. `netlify.toml` is ready for linking |
 | "Source on GitHub" link | PASS | The repository was made public on 24 December 2026 at the owner's request, after a scan of the whole history for personal details and credentials found none. Checked signed out: the repository page answers 200 |
+| On the VS Code Marketplace | PASS | Uploaded by the owner as `FarooqAzam.promptpolish` 0.2.2 on 24 December 2026. Once validated, the page answered 200 and `code --install-extension FarooqAzam.promptpolish` installed it into a clean profile. Not on Open VSX |
 | Download of the extension | PASS | GitHub release v0.2.1 with `promptpolish-0.2.1.vsix`, built from a clean copy of the tag. Downloaded back signed out and the checksum matched. Not on the VS Code Marketplace or Open VSX |
 | README animations on github.com | PASS (seen) | The public repository page was opened in headless Chrome: the logo, the About section and the first animation render, and the animation is running |
 | Logo | PASS (rendered) | `media/logo.svg`, with PNG versions drawn by Chrome. Looked at on light and dark backgrounds at 160, 64, 32 and 16 pixels, in the site header and in the link-preview picture. Not seen in the editor's extension list |

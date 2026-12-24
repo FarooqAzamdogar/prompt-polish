@@ -6,6 +6,10 @@
   "publisher": "FarooqAzam",
   "license": "MIT",
   "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#1b1a17",
+    "theme": "dark"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/FarooqAzamdogar/prompt-polish.git"

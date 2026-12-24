@@ -4,6 +4,7 @@
 
 - **A new logo.** The first one, a gradient tile with a terminal-style glyph, looked generic. The new mark is flat: a white letter P with a prompt chevron cut out of it, on a plain orange tile. Version 0.2.2, the first one uploaded to the VS Code Marketplace, still carried the old one.
 - **The website has a new look**, with self-hosted open-source fonts (Figtree, Instrument Sans, Martian Mono), a "Watch it work" player, and a new page that animates the four stages of the built-in engine from its real output.
+- PromptPolish is on the VS Code Marketplace as `FarooqAzam.promptpolish`; the README's install steps start there.
 - No change to how the extension works.
 
 ## 0.2.2 (24 December 2026)

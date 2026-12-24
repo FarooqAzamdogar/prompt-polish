@@ -10,7 +10,7 @@ Fix the typos, wrong words and missing structure in a rough prompt before you se
 Claude Code, Codex, GitHub Copilot Chat, Cursor or Gemini CLI.<br>
 Works offline. No API key. No account. Nothing is sent anywhere.
 
-[Website](https://prompt-polish-vscode.netlify.app) · [Install](#install) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Features](#features) · [Privacy](#how-your-text-is-protected) · [FAQ](#faq)
+[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=FarooqAzam.promptpolish) · [Website](https://prompt-polish-vscode.netlify.app) · [Install](#install) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Features](#features) · [Privacy](#how-your-text-is-protected) · [FAQ](#faq)
 
 <img src="docs/assets/demo.svg" width="900" alt="Animation: a rough prompt with typos is typed into PromptPolish. The file path is locked, six misspelled or shortened words are marked, and the improved prompt appears grouped under Context, Goal, Constraints and Expected result, with a list of what changed and the Copy, Replace selection and Send to terminal buttons.">
 
@@ -32,7 +32,7 @@ PromptPolish sits between your first draft and the agent:
 
 It is one open-source extension (MIT) for VS Code and Cursor. The default is a built-in engine that runs on your computer with fixed rules: no AI model, no key, no cost. If you want a model to reword the prompt, you can switch to your own Anthropic or OpenAI key, a local model, or the models built into your editor.
 
-> **Status: version 0.2.3.** Tested on VS Code 1.151.1 on Windows. Not yet run in Cursor, on macOS or on Linux. The built-in engine is fully tested; the optional LLM providers have not yet made a request to a real Anthropic or OpenAI account. See [Tested compatibility](#tested-compatibility).
+> **Status: version 0.2.3.** On the VS Code Marketplace. Tested on VS Code 1.151.1 on Windows. Not yet run in Cursor, on macOS or on Linux. The built-in engine is fully tested; the optional LLM providers have not yet made a request to a real Anthropic or OpenAI account. See [Tested compatibility](#tested-compatibility).
 
 ## How it works
 
@@ -74,10 +74,18 @@ All 30 test prompts with the built-in engine's output are in [evals/results](eva
 
 ## Install
 
-PromptPolish is not on a marketplace yet. Install it from a `.vsix` file:
+**VS Code.** Open the Extensions view, search for **PromptPolish**, and choose **Install**. Or from a terminal:
+
+```bash
+code --install-extension FarooqAzam.promptpolish
+```
+
+It is on the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=FarooqAzam.promptpolish).
+
+**Cursor, and anywhere the Marketplace is not available.** PromptPolish is not on Open VSX yet, the registry Cursor installs from. Use the `.vsix` file:
 
 1. Download `promptpolish-0.2.3.vsix` from the [latest release](https://github.com/FarooqAzamdogar/prompt-polish/releases/latest), or build it yourself (see [Package a .vsix](#package-a-vsix)).
-2. In VS Code or Cursor, open the Command Palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS), run **Extensions: Install from VSIX...**, and choose the file.
+2. Open the Command Palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS), run **Extensions: Install from VSIX...**, and choose the file.
 
    From a terminal, the VS Code equivalent is:
 
@@ -349,10 +357,11 @@ Your provider's own data retention and pricing policies apply to what you send t
 
 | What | Version | Result |
 |---|---|---|
-| Unit tests | | 1,438 pass, on Windows 11 |
+| Unit tests | | 1,440 pass, on Windows 11 |
 | VS Code, Windows 11 | 1.151.1 | 43 of 43 extension-host tests pass |
 | Built-in engine, 30-prompt corpus | | 30 of 30 accepted, 30 of 30 pass the automatic checks |
 | MCP server | official MCP client library 1.32.3 | Passes: connect, list tools, call both tools, errors |
+| VS Code Marketplace | 0.2.2 | Installed by name into a clean profile on 24 December 2026 |
 | Cursor | none | Not run. Cursor was not installed on the build machine |
 | macOS, Linux | none | Not run |
 | Anthropic API, OpenAI API | none | Not run. No API key was available |
