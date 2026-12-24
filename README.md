@@ -32,7 +32,7 @@ PromptPolish sits between your first draft and the agent:
 
 It is one open-source extension (MIT) for VS Code and Cursor. The default is a built-in engine that runs on your computer with fixed rules: no AI model, no key, no cost. If you want a model to reword the prompt, you can switch to your own Anthropic or OpenAI key, a local model, or the models built into your editor.
 
-> **Status: version 0.2.3.** On the VS Code Marketplace. Tested on VS Code 1.151.1 on Windows. Not yet run in Cursor, on macOS or on Linux. The built-in engine is fully tested; the optional LLM providers have not yet made a request to a real Anthropic or OpenAI account. See [Tested compatibility](#tested-compatibility).
+> **Status: version 0.2.4.** On the VS Code Marketplace. Tested on VS Code 1.151.1 on Windows. Not yet run in Cursor, on macOS or on Linux. The built-in engine is fully tested; the optional LLM providers have not yet made a request to a real Anthropic or OpenAI account. See [Tested compatibility](#tested-compatibility).
 
 ## How it works
 
@@ -84,13 +84,13 @@ It is on the [VS Code Marketplace](https://marketplace.visualstudio.com/items?it
 
 **Cursor, and anywhere the Marketplace is not available.** PromptPolish is not on Open VSX yet, the registry Cursor installs from. Use the `.vsix` file:
 
-1. Download `promptpolish-0.2.3.vsix` from the [latest release](https://github.com/FarooqAzamdogar/prompt-polish/releases/latest), or build it yourself (see [Package a .vsix](#package-a-vsix)).
+1. Download `promptpolish-0.2.4.vsix` from the [latest release](https://github.com/FarooqAzamdogar/prompt-polish/releases/latest), or build it yourself (see [Package a .vsix](#package-a-vsix)).
 2. Open the Command Palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS), run **Extensions: Install from VSIX...**, and choose the file.
 
    From a terminal, the VS Code equivalent is:
 
    ```bash
-   code --install-extension promptpolish-0.2.3.vsix
+   code --install-extension promptpolish-0.2.4.vsix
    ```
 
 It needs VS Code 1.100 or later, or an editor built on that version or later.
@@ -361,7 +361,7 @@ Your provider's own data retention and pricing policies apply to what you send t
 | VS Code, Windows 11 | 1.151.1 | 43 of 43 extension-host tests pass |
 | Built-in engine, 30-prompt corpus | | 30 of 30 accepted, 30 of 30 pass the automatic checks |
 | MCP server | official MCP client library 1.32.3 | Passes: connect, list tools, call both tools, errors |
-| VS Code Marketplace | 0.2.2 | Installed by name into a clean profile on 24 December 2026 |
+| VS Code Marketplace | 0.2.2, 0.2.3 | 0.2.2 installed by name into a clean profile on 24 December 2026; 0.2.3 downloaded from the Marketplace and its code found identical to the GitHub release |
 | Cursor | none | Not run. Cursor was not installed on the build machine |
 | macOS, Linux | none | Not run |
 | Anthropic API, OpenAI API | none | Not run. No API key was available |
@@ -431,7 +431,7 @@ npm install
 npm run package
 ```
 
-This writes `promptpolish-0.2.3.vsix` in the project folder. List what is inside it with `npx vsce ls`.
+This writes `promptpolish-0.2.4.vsix` in the project folder. List what is inside it with `npx vsce ls`.
 
 ## Project layout
 

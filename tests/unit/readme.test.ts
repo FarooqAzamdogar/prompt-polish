@@ -12,7 +12,8 @@ import { OfflineProvider, parseWordList } from '../../src/providers/offline';
  */
 
 const root = join(__dirname, '..', '..');
-const read = (path: string) => readFileSync(join(root, path), 'utf8');
+// Line endings are normalised: Git on Windows may check text files out with CRLF.
+const read = (path: string) => readFileSync(join(root, path), 'utf8').replace(/\r\n/g, '\n');
 const provider = new OfflineProvider(() => parseWordList(read('data/words-en.txt')));
 
 /** The words of one group of the picture, in reading order. */

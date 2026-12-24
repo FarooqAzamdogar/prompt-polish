@@ -311,7 +311,8 @@ describe('hard: the largest prompt allowed', () => {
     const protection = protect(text.slice(0, MAX_INPUT_CHARS), () => 0);
     polishOffline(protection.text, 'fix', speller);
     expect(cpuMs() - started).toBeLessThan(6000);
-  });
+    // The limit above is processor time. The clock gets a generous cap, so a busy machine cannot fail the test by itself.
+  }, 60_000);
 
   it('refuses one character more than the limit without calling the engine', async () => {
     await expect(rewritePrompt({ text: 'a'.repeat(MAX_INPUT_CHARS + 1), mode: 'fix', provider })).rejects.toMatchObject({ kind: 'too_long' });

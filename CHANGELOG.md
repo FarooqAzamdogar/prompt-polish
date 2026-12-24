@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4 (24 December 2026)
+
+- The README that the VS Code Marketplace shows now says how to install from the Marketplace. The copy uploaded as 0.2.3 still said "not on a marketplace yet".
+- No change to how the extension works.
+- Tests: the README test no longer depends on Unix line endings, so it passes on a Windows checkout, and one speed test got the same generous clock limit as the others (it measures processor time).
+
 ## Website (24 December 2026, after 0.2.3)
 
 - **Try it here:** the home page runs the real built-in engine in the visitor's browser. Nothing typed there leaves the page.
