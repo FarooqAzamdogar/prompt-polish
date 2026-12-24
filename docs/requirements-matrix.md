@@ -202,3 +202,16 @@ A test agent ran 516 realistic prompts, about 1,420 single words and 22 timing i
 | Site build from a fresh clone on Linux | NOT RUN since the redesign | Imports were checked for file-name case by script only |
 | Other browsers, a real phone, watching the motion in real time | NOT RUN | Chrome on Windows, still frames |
 | Logo, second design | PASS (rendered) | The first logo was rejected by the owner as generic. The new one is flat: a white letter P with a prompt chevron cut out, on a plain orange tile. Six directions were compared at 128, 64, 32 and 16 pixels on light and dark; the sheet is `out/logo-options.png` (not in the repository) |
+
+## Website: themes, live playground, Marketplace links (24 December 2026, last)
+
+| Item | Status | Evidence |
+|---|---|---|
+| Light by default, with a Light/Dark switch | PASS | On the live site in headless Chrome: arrives light (`rgb(247, 246, 244)`) on a computer set to dark; after choosing Dark the page is `rgb(27, 26, 23)` and the only thing stored is `promptpolish-theme`. Colours are Netlify's neutral scale, read from their stylesheet |
+| "Try it here" runs the real engine in the browser | PASS | Locally, 36 of 36 runs (4 samples, 3 modes, 3 layouts) equal `rewritePrompt` in Node. On the Netlify preview and on the live site a typed prompt was improved through the DevTools protocol; the result matched the engine run locally |
+| Nothing typed leaves the page | PASS | Using the box made exactly two requests, both GET and both to the site itself (`assets/engine.js`, `assets/words.js`); none carried a body. Nothing was stored but the theme choice, and no cookie was set |
+| Weight | Measured | Home page before the box is used: 107 KB compressed. First use adds about 390 KB, mostly the word list |
+| Marketplace as the main way to install | PASS | Hero, Get started, FAQ, closing panel and footer; no Marketplace version number is printed |
+| A script the site did not write | KNOWN | Netlify's free plan adds `/.netlify/scripts/hud` (its badge) to the live HTML. The page's policy blocks it from drawing or loading anything; it makes one same-site request, sends nothing off-site and stored nothing. Browsers log four policy messages because of it. The Privacy page says so. Whether the badge may be switched off on this plan was not checked |
+| Copy button, the "Loading the word list" message, older browsers | NOT RUN | |
+

@@ -20,6 +20,7 @@ import { buildLabData, loadEngine, polish } from './lib/engine';
 import { buildFilm, filmMatches, renderFilm } from './lib/film';
 import type { StageName } from './lib/lab';
 import { renderStage } from './lib/lab';
+import { renderPlayground } from './lib/playground';
 import type { SiteInfo } from './lib/layout';
 import { layout, pageUrl, parseMeta } from './lib/layout';
 import { renderDemo, renderFlow, renderHero } from './lib/render';
@@ -68,6 +69,7 @@ const includes: Readonly<Record<string, () => string>> = {
   'demo-first': () => renderDemo(demoData, 1),
   'demo-all': () => renderDemo(demoData, demoData.examples.length),
   film: () => renderFilm(film, filmVerified),
+  playground: renderPlayground,
   'lab-lock': stageInclude('lock', false, 2),
   'lab-spelling': stageInclude('spelling', true, 2),
   'lab-rules': stageInclude('rules', false, 2),
@@ -90,6 +92,14 @@ mkdirSync(join(dist, 'assets'), { recursive: true });
 cpSync(join(source, 'assets'), join(dist, 'assets'), { recursive: true });
 cpSync(join(root, 'media', 'logo.svg'), join(dist, 'assets', 'logo.svg'));
 writeFileSync(join(dist, 'assets', 'film.css'), film.css);
+// The engine's word list as a script of its own. The "Try it here" box asks
+// for it, and for the engine, only when a visitor first uses the box, so no
+// page pays for them up front. As a script from this site it needs no change
+// to the content security policy.
+const wordList = readFileSync(join(root, 'data', 'words-en.txt'), 'utf8').replace(/\r\n/g, '\n');
+// Plain words and line breaks can sit in a template literal as they are, which is smaller than escaping every line break.
+const wordsAsScript = /[`\\$]/.test(wordList) ? JSON.stringify(wordList) : `\`${wordList}\``;
+writeFileSync(join(dist, 'assets', 'words.js'), `window.PromptPolishWords=${wordsAsScript};\n`);
 
 // Browser scripts: TypeScript in, plain scripts out. The saved results are
 // inlined into the demo script, so the pages make no request for them.
@@ -99,6 +109,8 @@ await build({
     site: join(source, 'src', 'site.ts'),
     demo: join(source, 'src', 'demo.ts'),
     story: join(source, 'src', 'story.ts'),
+    try: join(source, 'src', 'try.ts'),
+    engine: join(source, 'src', 'engine-entry.ts'),
   },
   outdir: join(dist, 'assets'),
   bundle: true,

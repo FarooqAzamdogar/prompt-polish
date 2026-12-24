@@ -13,11 +13,17 @@
     <h2>Does it work offline, without an API key?</h2>
     <p>Yes. The default is a built-in engine, a spelling corrector and sentence rules, that runs on your computer with no API key, no account and no network connection. It fixes English spelling and mechanics and groups your sentences. It does not understand or reword the prompt; for that you can switch to an LLM provider.</p>
 
+    <h2>How do I install it?</h2>
+    <p>In VS Code, open the Extensions view, search for PromptPolish and choose Install, or open <a href="https://marketplace.visualstudio.com/items?itemName=FarooqAzam.promptpolish">PromptPolish on the VS Code Marketplace</a>. PromptPolish is not on Open VSX, the registry Cursor uses, so in Cursor you download the <code>.vsix</code> file from the <a href="https://github.com/FarooqAzamdogar/prompt-polish/releases/latest">latest release on GitHub</a> and run Extensions: Install from VSIX. The <a href="get-started.html">install steps</a> have both ways.</p>
+
+    <h2>Can I try it without installing?</h2>
+    <p>Yes. The <a href="index.html#try-title">Try it box on the home page</a> runs the built-in engine in your browser. Nothing you type there leaves the page.</p>
+
     <h2>Is it open source?</h2>
     <p>Yes. PromptPolish is MIT licensed and the source code is in the <a href="https://github.com/FarooqAzamdogar/prompt-polish">PromptPolish repository on GitHub</a>.</p>
 
     <h2>Does it work in Cursor?</h2>
-    <p>It is built to. The panel, the command, the shortcut and the Anthropic and OpenAI providers use only long-standing editor APIs. But it has not yet been installed and run in Cursor, so that is not a tested claim. Two optional features are expected to be missing there: the editor's built-in models, which Cursor has not offered to extensions, and the chat tool.</p>
+    <p>It is built to. The panel, the command, the shortcut and the Anthropic and OpenAI providers use only long-standing editor APIs. But it has not yet been installed and run in Cursor, so that is not a tested claim. Cursor users install the <code>.vsix</code> file from GitHub, because PromptPolish is not on Open VSX. Two optional features are expected to be missing there: the editor's built-in models, which Cursor has not offered to extensions, and the chat tool.</p>
 
     <h2>What has it been tested on?</h2>
     <p>VS Code 1.151.1 on Windows 11: the unit tests and 43 tests inside a real extension host pass, and the packaged file installs into a clean profile. It has not been tested on macOS or Linux, in Cursor, or against a live Anthropic or OpenAI account.</p>

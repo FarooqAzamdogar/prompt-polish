@@ -10,7 +10,7 @@ Fix the typos, wrong words and missing structure in a rough prompt before you se
 Claude Code, Codex, GitHub Copilot Chat, Cursor or Gemini CLI.<br>
 Works offline. No API key. No account. Nothing is sent anywhere.
 
-[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=FarooqAzam.promptpolish) · [Website](https://prompt-polish-vscode.netlify.app) · [Install](#install) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Features](#features) · [Privacy](#how-your-text-is-protected) · [FAQ](#faq)
+[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=FarooqAzam.promptpolish) · [Try it in your browser](https://prompt-polish-vscode.netlify.app/#try-title) · [Website](https://prompt-polish-vscode.netlify.app) · [Install](#install) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Features](#features) · [Privacy](#how-your-text-is-protected) · [FAQ](#faq)
 
 <img src="docs/assets/demo.svg" width="900" alt="Animation: a rough prompt with typos is typed into PromptPolish. The file path is locked, six misspelled or shortened words are marked, and the improved prompt appears grouped under Context, Goal, Constraints and Expected result, with a list of what changed and the Copy, Replace selection and Send to terminal buttons.">
 

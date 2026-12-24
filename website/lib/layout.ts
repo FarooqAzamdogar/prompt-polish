@@ -3,6 +3,10 @@
 import { escapeHtml } from './render';
 
 export const REPOSITORY = 'https://github.com/FarooqAzamdogar/prompt-polish';
+/** The extension's page on the VS Code Marketplace: the main way to install it. */
+export const MARKETPLACE = 'https://marketplace.visualstudio.com/items?itemName=FarooqAzam.promptpolish';
+/** The newest release on GitHub, with the .vsix file attached: the way to install in Cursor. */
+export const LATEST_RELEASE = `${REPOSITORY}/releases/latest`;
 
 /**
  * Every page allows its own stylesheets, scripts, images and fonts, and
@@ -16,6 +20,7 @@ const HEADING_FONT = 'assets/fonts/figtree-latin-wght-normal.woff2';
 
 /** Links in the top bar. The logo leads home, and "Get started" is the button at the end. */
 const NAV: ReadonlyArray<readonly [file: string, label: string]> = [
+  ['index.html#try-title', 'Try it'],
   ['how-it-works.html', 'How it works'],
   ['modes.html', 'Modes'],
   ['examples.html', 'Examples'],
@@ -104,7 +109,9 @@ function softwareData(site: SiteInfo, description: string): unknown {
     softwareVersion: site.version,
     softwareRequirements: 'Visual Studio Code 1.100 or later, or an editor built on that version or later',
     url: site.url ? pageUrl(site, 'index.html') : REPOSITORY,
-    sameAs: [REPOSITORY],
+    installUrl: MARKETPLACE,
+    downloadUrl: LATEST_RELEASE,
+    sameAs: [REPOSITORY, MARKETPLACE],
     license: 'https://spdx.org/licenses/MIT.html',
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
@@ -162,9 +169,8 @@ export function layout(file: string, meta: PageMeta, body: string, site: SiteInf
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title}</title>
   <meta name="description" content="${description}">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f5f3">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#100f0d">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f7f6f4">
   <meta property="og:site_name" content="PromptPolish">
   <meta property="og:type" content="website">
   <meta property="og:title" content="${title}">
@@ -187,6 +193,10 @@ export function layout(file: string, meta: PageMeta, body: string, site: SiteInf
         ${nav}
         <a href="${REPOSITORY}">Source on GitHub</a>
       </nav>
+      <div class="theme-switch" role="group" aria-label="Colour theme" hidden>
+        <button type="button" data-theme-choice="light" aria-pressed="true">Light</button>
+        <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+      </div>
       <a class="button is-small" href="${START[0]}"${current(START[0])}>${START[1]}</a>
     </div>
   </header>
@@ -202,9 +212,9 @@ ${body.trim()}
           <a href="${REPOSITORY}">PromptPolish source code on GitHub</a>
         </nav>
       </div>
-      <p>PromptPolish ${escapeHtml(site.version)} is not on the VS Code Marketplace or Open VSX yet; it is a download from GitHub. It is open source under the MIT licence and has no telemetry.</p>
+      <p>PromptPolish is on the <a href="${MARKETPLACE}">VS Code Marketplace</a>. It is not on Open VSX, the registry Cursor uses, so for Cursor you install the file from the <a href="${LATEST_RELEASE}">latest release on GitHub</a> (${escapeHtml(site.version)}). It is open source under the MIT licence and has no telemetry.</p>
       <p>Tested on VS Code 1.151.1 (Windows). Not yet tested in Cursor or against a live provider account.</p>
-      <p>Set in Figtree, Instrument Sans and Martian Mono, served from this site under the SIL Open Font License.</p>
+      <p>Set in Figtree, Instrument Sans and Martian Mono, served from this site under the SIL Open Font License. This site uses no cookies; it remembers your light or dark choice in your browser, and nothing else.</p>
     </div>
   </footer>
 </body>

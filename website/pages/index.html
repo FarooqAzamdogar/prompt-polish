@@ -1,12 +1,21 @@
-<!--meta {"title":"PromptPolish: prompt improver & enhancer for VS Code, Cursor","description":"Free, open-source prompt improver for VS Code and Cursor. Fix typos in AI prompts for Claude Code, Codex and GitHub Copilot Chat. Works offline, no API key.","scripts":["assets/demo.js","assets/story.js"],"styles":["assets/film.css"],"structuredData":"software"} -->
+<!--meta {"title":"PromptPolish: prompt improver & enhancer for VS Code, Cursor","description":"Free, open-source prompt improver for VS Code and Cursor. Fix typos in AI prompts for Claude Code, Codex and GitHub Copilot Chat. Works offline, no API key.","scripts":["assets/try.js","assets/demo.js","assets/story.js"],"styles":["assets/film.css"],"structuredData":"software"} -->
 <section class="hero">
   <div class="wrap">
     <p class="eyebrow">Prompt improver for VS Code and Cursor</p>
     <h1>Send your coding agent the prompt you meant to write</h1>
     <p class="lede">PromptPolish is a free, open-source prompt improver. It fixes the typos and broken sentences in a rough AI prompt and organizes the request before you send it to Claude Code, Codex, GitHub Copilot Chat or Cursor. It works offline with no API key, it does not add requirements, and it keeps your code, file paths and error messages character for character.</p>
-    <p class="cta"><a class="button" href="get-started.html">Install PromptPolish</a> <a class="button is-outline" href="#watch-title">Watch it work</a> <a href="https://github.com/FarooqAzamdogar/prompt-polish/releases/latest">Download the latest release from GitHub</a></p>
-    <p class="status">Version <!--include version--> · MIT licence · not on the VS Code Marketplace yet · tested on VS Code 1.151.1 on Windows · not yet tested in Cursor</p>
+    <p class="cta"><a class="button" href="https://marketplace.visualstudio.com/items?itemName=FarooqAzam.promptpolish">Install from the VS Code Marketplace</a> <a class="button is-outline" href="#try-title">Try it in your browser</a> <a href="#watch-title">Watch it work</a></p>
+    <p class="status">Free · MIT licence · on the VS Code Marketplace · for Cursor, the <a href="https://github.com/FarooqAzamdogar/prompt-polish/releases/latest">.vsix file on GitHub</a> (release <!--include version-->) · tested on VS Code 1.151.1 on Windows · not yet tested in Cursor</p>
     <!--include hero-->
+  </div>
+</section>
+
+<section aria-labelledby="try-title">
+  <div class="wrap">
+    <p class="eyebrow">Try it here</p>
+    <h2 id="try-title">Paste a rough prompt and fix it</h2>
+    <p class="prose">This is the extension's built-in engine, the same code, running in your browser. It corrects English spelling and common wrong words and groups your sentences. It is a spelling corrector and fixed rules, not AI: it does not understand or reword your prompt. In the editor, the extension adds the side panel, the file path check, templates and the optional LLM providers.</p>
+    <!--include playground-->
   </div>
 </section>
 
@@ -108,7 +117,7 @@
 <section class="closing" aria-labelledby="start-title">
   <div class="wrap">
     <h2 id="start-title">Open source and free to try</h2>
-    <p class="prose">PromptPolish is MIT licensed, and the code, the tests and the 30 test prompts with their results are in the <a href="https://github.com/FarooqAzamdogar/prompt-polish">PromptPolish repository on GitHub</a>. It is version <!--include version--> and not on the VS Code Marketplace or Open VSX yet: you download a file from the <a href="https://github.com/FarooqAzamdogar/prompt-polish/releases/latest">latest release on GitHub</a> and install that.</p>
-    <p class="cta"><a class="button" href="get-started.html">Install PromptPolish in VS Code or Cursor</a> <a class="button is-outline" href="https://github.com/FarooqAzamdogar/prompt-polish/releases/latest">Download from GitHub</a> <a href="faq.html">Read the questions and answers</a></p>
+    <p class="prose">PromptPolish is MIT licensed, and the code, the tests and the 30 test prompts with their results are in the <a href="https://github.com/FarooqAzamdogar/prompt-polish">PromptPolish repository on GitHub</a>. Install it from the VS Code Marketplace. It is not on Open VSX, the registry Cursor uses, so for Cursor you download <code>promptpolish-<!--include version-->.vsix</code> from the <a href="https://github.com/FarooqAzamdogar/prompt-polish/releases/latest">latest release on GitHub</a> and install that file.</p>
+    <p class="cta"><a class="button" href="https://marketplace.visualstudio.com/items?itemName=FarooqAzam.promptpolish">Install from the VS Code Marketplace</a> <a class="button is-outline" href="https://github.com/FarooqAzamdogar/prompt-polish/releases/latest">Get the .vsix from GitHub</a> <a href="get-started.html">Read the install steps</a></p>
   </div>
 </section>

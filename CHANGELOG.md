@@ -1,5 +1,11 @@
 # Changelog
 
+## Website (24 December 2026, after 0.2.3)
+
+- **Try it here:** the home page runs the real built-in engine in the visitor's browser. Nothing typed there leaves the page.
+- **Light and dark themes.** Light is the default, with Netlify's warm neutral colours; a switch in the header changes it and the choice is remembered in the browser.
+- The VS Code Marketplace is the main way to install everywhere on the site.
+
 ## 0.2.3 (24 December 2026)
 
 - **A new logo.** The first one, a gradient tile with a terminal-style glyph, looked generic. The new mark is flat: a white letter P with a prompt chevron cut out of it, on a plain orange tile. Version 0.2.2, the first one uploaded to the VS Code Marketplace, still carried the old one.

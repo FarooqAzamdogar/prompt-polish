@@ -27,3 +27,34 @@ export interface DemoData {
   engines: Record<EngineId, string>;
   examples: DemoExample[];
 }
+
+// ---------------------------------------------------------------------------
+// "Try it here": the built-in engine running in the visitor's browser.
+
+export type TryMode = 'fix' | 'improve' | 'detailed';
+export type TryFormat = 'plain' | 'markdown' | 'xml';
+
+/** The prompt checklist, as the extension's panel shows it. */
+export interface TryBrief {
+  taskLabel: string;
+  /** 0 to 100: the share of the checklist that is present. */
+  score: number;
+  items: Array<{ label: string; present: boolean }>;
+}
+
+export type TryOutcome =
+  | { ok: true; improved: string; changes: string[]; warnings: string[]; label: string }
+  /** `message` is the engine's own, written for the reader. */
+  | { ok: false; message: string };
+
+/**
+ * What assets/engine.js puts on the window. It is the extension's own code:
+ * the same checklist, tips and rewrite functions, bundled for a browser.
+ */
+export interface PlaygroundEngine {
+  review(text: string): TryBrief | null;
+  tips(text: string): string[];
+  /** Hands the engine its word list. Call once, before `improve`. */
+  prepare(wordList: string): void;
+  improve(text: string, mode: TryMode, format: TryFormat): Promise<TryOutcome>;
+}

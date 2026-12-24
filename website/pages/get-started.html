@@ -1,9 +1,9 @@
-<!--meta {"title":"Install PromptPolish in VS Code or Cursor | Prompt improver","description":"Install the PromptPolish extension from a VSIX file and improve your first prompt for Claude Code, Codex or GitHub Copilot Chat. No API key or account needed."} -->
+<!--meta {"title":"Install PromptPolish in VS Code or Cursor | Prompt improver","description":"Install PromptPolish from the VS Code Marketplace, or from a VSIX file in Cursor, and improve your first prompt for Claude Code, Codex or Copilot Chat. No API key."} -->
 <section>
   <div class="wrap">
     <h1>Get started with PromptPolish</h1>
-    <p class="lede">Download the extension, install it and improve your first prompt. No API key or account is needed. It takes a few minutes.</p>
-    <p class="note">PromptPolish <!--include version--> is not on the VS Code Marketplace or Open VSX yet: you install it from a file. It has been tested on VS Code 1.151.1 on Windows. It has not yet been tested in Cursor.</p>
+    <p class="lede">Install the extension from the VS Code Marketplace and improve your first prompt. No API key or account is needed. It takes a few minutes.</p>
+    <p class="note">PromptPolish is on the VS Code Marketplace. It is not on Open VSX, the registry Cursor uses, so in Cursor you install it from a file. It has been tested on VS Code 1.151.1 on Windows. It has not yet been tested in Cursor.</p>
   </div>
 </section>
 
@@ -11,13 +11,23 @@
   <div class="wrap">
     <h2 id="install-title">1. Install</h2>
     <p class="prose">You need VS Code 1.100 or later, or an editor built on it.</p>
-    <p class="cta"><a class="button" href="https://github.com/FarooqAzamdogar/prompt-polish/releases/latest">Download PromptPolish from GitHub</a></p>
+    <h3>In VS Code, from the Marketplace</h3>
+    <ol class="prose">
+      <li>Open the Extensions view: <code>Ctrl+Shift+X</code>, or <code>Cmd+Shift+X</code> on macOS.</li>
+      <li>Search for <strong>PromptPolish</strong>.</li>
+      <li>Choose <strong>Install</strong>.</li>
+    </ol>
+    <p class="cta"><a class="button" href="https://marketplace.visualstudio.com/items?itemName=FarooqAzam.promptpolish">Open PromptPolish on the VS Code Marketplace</a></p>
+    <p class="prose">Or install it from a terminal:</p>
+    <pre><code>code --install-extension FarooqAzam.promptpolish</code></pre>
+    <h3>In Cursor, or anywhere else, from the file</h3>
+    <p class="prose">PromptPolish is not on Open VSX, the registry Cursor uses, so there you install the release file.</p>
     <ol class="prose">
       <li>Download <code>promptpolish-<!--include version-->.vsix</code> from the <a href="https://github.com/FarooqAzamdogar/prompt-polish/releases/latest">latest PromptPolish release on GitHub</a>. Or build it yourself from the source: <code>npm install</code>, then <code>npm run package</code>.</li>
       <li>Open the Command Palette: <code>Ctrl+Shift+P</code>, or <code>Cmd+Shift+P</code> on macOS.</li>
       <li>Run <strong>Extensions: Install from VSIX...</strong> and choose the file.</li>
     </ol>
-    <p class="prose">In VS Code you can also install from a terminal:</p>
+    <p class="prose">The same file installs in VS Code from a terminal:</p>
     <pre><code>code --install-extension promptpolish-<!--include version-->.vsix</code></pre>
   </div>
 </section>
