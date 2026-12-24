@@ -1,6 +1,6 @@
 # Requirements and evidence
 
-Status as of 24 December 2026, build 0.2.2. PASS means the behaviour was observed in a test run on this build. NOT RUN means the code exists but was not exercised. BLOCKED means it could not be run on the build machine.
+Status as of 24 December 2026, build 0.2.3. PASS means the behaviour was observed in a test run on this build. NOT RUN means the code exists but was not exercised. BLOCKED means it could not be run on the build machine.
 
 Commands used, all exit code 0:
 
@@ -11,7 +11,7 @@ node tests/integration/run.cjs       43 extension-host tests, VS Code 1.151.1, W
 node tools/mcp-check/check.mjs       MCP server against the official MCP client library 1.32.3
 npm run eval -- offline              built-in engine on the 30-case corpus
 npm run eval -- score evals/replies  30 model replies scored
-npm run package                      promptpolish-0.2.2.vsix
+npm run package                      promptpolish-0.2.3.vsix
 code --install-extension ...         installed into a temporary profile
 npm run site                         6 pages (website/build.ts)
 ```
@@ -63,7 +63,7 @@ npm run site                         6 pages (website/build.ts)
 | Requirement | Status | Evidence |
 |---|---|---|
 | VSIX builds; contents checked | PASS | 12 files: manifest, README (without its SVG pictures), LICENSE, `dist/extension.js`, `dist/mcp.js`, the word list and its notice, 3 media files, plus package metadata. The MCP server was run once from inside the unpacked package |
-| VSIX installs in VS Code | PASS | Installed into a temporary profile as `FarooqAzam.promptpolish@0.2.2` |
+| VSIX installs in VS Code | PASS | Installed into a temporary profile as `FarooqAzam.promptpolish@0.2.3` |
 | VSIX installs and runs in Cursor | BLOCKED | Cursor not installed |
 | macOS and Linux | NOT RUN | |
 | CI | NOT RUN | `.github/workflows/ci.yml` is manual-only (`workflow_dispatch`) so pushes use no GitHub Actions minutes; never executed. The same steps run locally with `npm run verify` |

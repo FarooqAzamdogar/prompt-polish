@@ -2,7 +2,7 @@
   "name": "promptpolish",
   "displayName": "PromptPolish",
   "description": "Prompt improver for AI coding agents: fixes typos and wrong words in a rough prompt and organizes it for Claude Code, Codex, Copilot Chat and Cursor. Works offline with no API key.",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "publisher": "FarooqAzam",
   "license": "MIT",
   "icon": "media/icon.png",
