@@ -1,12 +1,12 @@
 # Compatibility record
 
-Accessed and tested on 22 December 2026. "Verified" means the behaviour was observed on this project's build. Everything else is from documentation or third-party reports and is marked as such.
+The original checks ran on 22 December 2026. Later runs are dated in the tables. "Verified" means the behaviour was observed on this project's build. Everything else is from documentation or third-party reports and is marked as such.
 
 ## Hosts tested
 
 | Host | Version | OS | Evidence | Result |
 |---|---|---|---|---|
-| VS Code | 1.151.1 | Windows 11 Pro 10.0.26300 | `npm run test:integration` with `VSCODE_EXECUTABLE` set to the installed editor, throwaway profile | 43/43 pass (24 December 2026) |
+| VS Code | 1.151.1 | Windows 11 Pro 10.0.26300 | `npm run test:integration` with `VSCODE_EXECUTABLE` pointing to the cached VS Code test build, temporary profile | 44/44 pass (29 December 2026) |
 | Cursor | not installed | | | NOT RUN |
 
 `engines.vscode` is `^1.100.0`. The newest API used, language model tools, needs 1.95. 1.100 was chosen because it is what the official samples target and it sits below Cursor's reported base versions. It has been type-checked against `@types/vscode` 1.100 and run on 1.151.1 only. It has not been run on 1.100 itself.

@@ -21,7 +21,7 @@ export interface EvalRow {
 }
 
 const EXAMPLES: ReadonlyArray<{ id: string; title: string; lang: string | null }> = [
-  { id: 'paths-identifiers', title: 'Paths and odd names', lang: null },
+  { id: 'paths-identifiers', title: 'File paths', lang: null },
   { id: 'code-block', title: 'Code block', lang: null },
   { id: 'exact-error', title: 'Exact error message', lang: null },
   { id: 'roman-urdu', title: 'Roman Urdu', lang: 'ur-Latn' },
@@ -122,7 +122,7 @@ export function buildDemoData(results: SavedResults): DemoData {
     return { id, title, lang, before: builtin.original, results: { builtin: rewriteOf(builtin), llm: rewriteOf(llm) } };
   });
   return {
-    engines: { builtin: 'Built-in engine, no AI', llm: 'Claude Opus model' },
+    engines: { builtin: 'Built-in editor', llm: 'Claude Opus' },
     examples,
   };
 }

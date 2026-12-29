@@ -349,19 +349,19 @@ export class PolishViewProvider implements vscode.WebviewViewProvider {
   </div>
 
   <div id="hints" class="notice tip" hidden>
-    <h2>Tips before you send</h2>
+    <h2>Writing tips</h2>
     <ul id="hint-list"></ul>
-    <p class="legend">Checked on this computer. Nothing was sent.</p>
+    <p class="legend">These suggestions are generated locally as you type.</p>
   </div>
 
   <section id="brief" class="notice tip" hidden>
-    <h2>Prompt checklist: <span id="brief-task"></span></h2>
+    <h2>Prompt checklist · <span id="brief-task"></span></h2>
     <p><span id="brief-score"></span></p>
     <ul id="brief-list" class="checklist"></ul>
     <div class="actions">
-      <button id="brief-blanks" class="secondary" title="Adds a labelled line to your prompt for each missing item, for you to fill in">Add blanks for what is missing</button>
+      <button id="brief-blanks" class="secondary" title="Add a blank line and a label for each missing detail">Add missing fields</button>
     </div>
-    <p class="legend">A guess from cue words, made on this computer. It can be wrong, and a full checklist does not prove the prompt is good.</p>
+    <p class="legend">Suggested items depend on the task. Include only what matters for yours.</p>
   </section>
 
   <div class="actions" id="editor-facts">

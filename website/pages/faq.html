@@ -1,52 +1,59 @@
-<!--meta {"title":"PromptPolish FAQ: cost, offline use, Cursor and models","description":"Answers about the PromptPolish prompt improver: is it free, does it work offline without an API key, does it work in Cursor, which models it uses, its limits.","structuredData":"faq"} -->
-<section>
-  <div class="wrap">
-    <h1>PromptPolish questions and answers</h1>
-  </div>
-</section>
-
+<!--meta {"title":"Frequently asked questions | PromptPolish","description":"Find answers about pricing, installation, offline editing, code protection, optional models and supported editors.","structuredData":"faq"} -->
 <section>
   <div class="wrap prose faq">
-    <h2>Is it free?</h2>
-    <p>The extension is free and MIT licensed. The default built-in engine runs on your computer and costs nothing. If you switch to an LLM provider, you pay that provider for usage with your own API key or editor subscription. PromptPolish adds no charge.</p>
-
-    <h2>Does it work offline, without an API key?</h2>
-    <p>Yes. The default is a built-in engine, a spelling corrector and sentence rules, that runs on your computer with no API key, no account and no network connection. It fixes English spelling and mechanics and groups your sentences. It does not understand or reword the prompt; for that you can switch to an LLM provider.</p>
-
-    <h2>How do I install it?</h2>
-    <p>In VS Code, open the Extensions view, search for PromptPolish and choose Install, or open <a href="https://marketplace.visualstudio.com/items?itemName=FarooqAzam.promptpolish">PromptPolish on the VS Code Marketplace</a>. PromptPolish is not on Open VSX, the registry Cursor uses, so in Cursor you download the <code>.vsix</code> file from the <a href="https://github.com/FarooqAzamdogar/prompt-polish/releases/latest">latest release on GitHub</a> and run Extensions: Install from VSIX. The <a href="get-started.html">install steps</a> have both ways.</p>
-
-    <h2>Can I try it without installing?</h2>
-    <p>Yes. The <a href="index.html#try-title">Try it box on the home page</a> runs the built-in engine in your browser. Nothing you type there leaves the page.</p>
-
-    <h2>Is it open source?</h2>
-    <p>Yes. PromptPolish is MIT licensed and the source code is in the <a href="https://github.com/FarooqAzamdogar/prompt-polish">PromptPolish repository on GitHub</a>.</p>
-
-    <h2>Does it work in Cursor?</h2>
-    <p>It is built to. The panel, the command, the shortcut and the Anthropic and OpenAI providers use only long-standing editor APIs. But it has not yet been installed and run in Cursor, so that is not a tested claim. Cursor users install the <code>.vsix</code> file from GitHub, because PromptPolish is not on Open VSX. Two optional features are expected to be missing there: the editor's built-in models, which Cursor has not offered to extensions, and the chat tool.</p>
-
-    <h2>What has it been tested on?</h2>
-    <p>VS Code 1.151.1 on Windows 11: the unit tests and 43 tests inside a real extension host pass, and the packaged file installs into a clean profile. It has not been tested on macOS or Linux, in Cursor, or against a live Anthropic or OpenAI account.</p>
-
-    <h2>Which models does it use?</h2>
-    <p>None by default: the built-in engine is not a model. If you choose an LLM provider, it uses whichever model you configure. The Anthropic default is <code>claude-opus-5-5</code>. Set the OpenAI model yourself to one your account offers that supports structured output. With the editor provider it uses the first model your editor returns, or the family you name in settings.</p>
-
-    <h2>Will it change my code or file names?</h2>
-    <p>Detected code blocks, inline code, URLs, paths, file names, identifiers and quoted errors are locked with placeholders and checked after the rewrite. If the model alters one, the whole rewrite is rejected. Text the detector does not recognise, such as an unquoted error message, relies on the model following instructions, so check it.</p>
-
-    <h2>Why was my rewrite rejected?</h2>
-    <p>Either the model's reply was not in the required format, or it dropped, changed or repeated a piece of protected text. PromptPolish prefers no rewrite to a corrupted one. Your prompt is untouched; choose Try again.</p>
-
-    <h2>Does it add things I did not ask for?</h2>
-    <p>The built-in engine only corrects words and moves whole sentences, so it has nothing to add. A model is instructed not to, and in Improve mode it raises a question instead of guessing, but it is still a language model. The panel flags new technical-looking text, changed numbers and possibly dropped negations, and shows a word diff, so you can check before sending.</p>
-
-    <h2>Does it send my prompt to the agent for me?</h2>
-    <p>No. You copy it, replace your selection, or have it typed into a terminal you pick. It never presses Enter.</p>
-
-    <h2>Where did <code>@polish</code> go?</h2>
-    <p>An earlier plan had a chat participant called <code>@polish</code>. Microsoft has deprecated chat participants in VS Code, so PromptPolish provides a chat tool, <code>#polishPrompt</code>, instead.</p>
-
-    <h2>Can I add another provider?</h2>
-    <p>Yes, in the source. Providers sit behind one small interface with a single streaming method. See the project README.</p>
+    <p class="eyebrow">FAQ</p>
+    <h1>Common questions</h1>
+    <details>
+      <summary>Is PromptPolish free?</summary>
+      <p>Yes. The extension is <a href="https://github.com/FarooqAzamdogar/prompt-polish">open source</a> under the MIT license. If you connect a paid model, your provider may charge for usage.</p>
+    </details>
+    <details>
+      <summary>Can I try it before installing?</summary>
+      <p>Yes. Paste a draft into the <a href="index.html#try-title">playground</a>. Your text stays in that browser tab.</p>
+    </details>
+    <details>
+      <summary>Does it work offline?</summary>
+      <p>Yes. The extension checks English spelling and grammar and organizes your instructions on your computer. You can use it without an account or an API key.</p>
+    </details>
+    <details>
+      <summary>How do I install it?</summary>
+      <p>Search for PromptPolish in VS Code Extensions or open the <a href="https://marketplace.visualstudio.com/items?itemName=FarooqAzam.promptpolish">Marketplace listing</a>. The <a href="get-started.html">setup guide</a> covers the first rewrite.</p>
+    </details>
+    <details>
+      <summary>Can I use Cursor?</summary>
+      <p>You can <a href="get-started.html#vsix">install the VSIX file</a> in Cursor. We haven’t tested Cursor yet. The editor’s model integration and chat tool may be unavailable.</p>
+    </details>
+    <details>
+      <summary>What have you tested?</summary>
+      <p>On Windows 11 with VS Code 1.151.1, 1,507 unit tests and 44 integration tests passed. We tested Anthropic and OpenAI with simulated replies. Tests on macOS, Linux and Cursor are still pending.</p>
+    </details>
+    <details>
+      <summary>Which model does it use?</summary>
+      <p>The default editor uses local rules. You can <a href="get-started.html#provider-title">connect a model</a> from Anthropic, OpenAI, your editor or a local server. Check <a href="privacy.html">what your provider receives</a> first.</p>
+    </details>
+    <details>
+      <summary>Will my code or file names change?</summary>
+      <p>PromptPolish protects detected code, paths, URLs, identifiers and quoted errors. Put code in backticks and errors in quotes to help it recognize them. Check the result before sending.</p>
+    </details>
+    <details>
+      <summary>Why was my rewrite rejected?</summary>
+      <p>The model returned an unexpected format or changed, dropped or repeated protected text. Your draft is safe. Choose <strong>Try again</strong> or switch to the built-in editor.</p>
+    </details>
+    <details>
+      <summary>Can a rewrite change my meaning?</summary>
+      <p>Yes. Spelling rules can misread names, and models can add details. Review the edits, especially numbers and words like “never”.</p>
+    </details>
+    <details>
+      <summary>Does it send my prompt to a coding agent?</summary>
+      <p>You decide when to send it. You can copy the result, replace a selection or put a prompt in a terminal. PromptPolish never presses Enter.</p>
+    </details>
+    <details>
+      <summary>Where is the chat command?</summary>
+      <p>Use <code>#polishPrompt</code> in VS Code chat. This tool replaces the earlier plan for <code>@polish</code>.</p>
+    </details>
+    <details>
+      <summary>Can I add a provider?</summary>
+      <p>Yes. Implement the provider interface in the source code. The <a href="https://github.com/FarooqAzamdogar/prompt-polish#readme">README</a> explains how.</p>
+    </details>
   </div>
 </section>

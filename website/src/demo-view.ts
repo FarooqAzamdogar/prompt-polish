@@ -1,10 +1,8 @@
 // The before/after demo. It shows saved results only: the page already lists
 // them as plain HTML, and this swaps that list for a picker with a word diff.
-import { diffWords, splitWords } from './diff';
+import { renderDiff } from './diff';
 import { restartAnimation } from './motion';
 import type { DemoData, DemoExample, EngineId } from './types';
-
-const DIFF_TAGS = { same: 'span', del: 'del', ins: 'ins' } as const;
 
 interface Parts {
   ui: HTMLElement;
@@ -81,17 +79,12 @@ export function initDemo(data: DemoData): void {
     setLang(after, current.lang);
 
     if (showDiff) {
-      after.replaceChildren(
-        ...diffWords(splitWords(current.before), splitWords(rewrite.after)).map((part) => {
-          const node = document.createElement(DIFF_TAGS[part.kind]);
-          node.textContent = part.text;
-          return node;
-        }),
-      );
+      renderDiff(before, after, current.before, rewrite.after);
     } else {
       after.textContent = rewrite.after;
     }
     after.classList.toggle('is-diff', showDiff);
+    before.classList.toggle('is-diff', showDiff);
 
     fillList(changes, rewrite.changes);
     fillList(warnings, rewrite.warnings);

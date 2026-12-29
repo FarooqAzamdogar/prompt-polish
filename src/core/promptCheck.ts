@@ -1,4 +1,5 @@
 import { looksNotEnglish } from './language';
+import { shieldQuotations, TOKEN } from './prose';
 import { protect } from './protect';
 
 /**
@@ -33,7 +34,7 @@ const PLACEHOLDER_CAPS = /\bFILL[ _](?:THIS[ _])?IN\b|\bTBD\b|\bXXX\b/;
 
 /** Phrases where "error" or "bug" names a thing to build or use, not a fault being reported. */
 const NOT_A_FAULT =
-  /\berror (?:handling|handlers?|pages?|boundar(?:y|ies)|codes?|logging|reporting|states?|types?|class(?:es)?)\b|\bbug (?:tracker|reports?|reporting|bounty)\b/gi;
+  /\berror (?:handling|handlers?|pages?|boundar(?:y|ies)|codes?|logging|reporting|states?|types?|class(?:es)?)\b|\bbug (?:tracker|reports?|reporting|bounty)\b|\bif (?:it|they|this|that|(?:the )?(?:build|tests?|request|validation)) fails?\b/gi;
 
 /** Words that leave it open whether something is wanted. */
 const HEDGES = /\b(?:maybe|perhaps|i guess|i think|not sure|if possible|if you can|or something|or whatever|might want to|probably)\b/gi;
@@ -82,8 +83,8 @@ function hasUnclosedFence(text: string): boolean {
 function hasRepeatedSentence(prose: string): boolean {
   const seen = new Set<string>();
   for (const sentence of prose.split(/[.!?\n]+/)) {
+    if (words(sentence.replace(TOKEN, ' ')).length < 4) continue;
     const key = sentence.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-    if (key.split(' ').length < 4) continue;
     if (seen.has(key)) return true;
     seen.add(key);
   }
@@ -94,6 +95,25 @@ function words(text: string): string[] {
   return (text.match(/\p{L}[\p{L}\p{M}'’]*/gu) ?? []).map((word) => word.toLowerCase());
 }
 
+/** Suggest an edit when a mechanical rewrite would have to guess the author's intent. */
+function writingTips(prose: string, hasLiteral: boolean): string[] {
+  const suggestions: string[] = [];
+  const pronoun = /^(?:(?:can|could|would) you )?(?:please )?(?:fix|improve|rewrite|edit|change|replace|delete|remove|update|review|explain|check|move|restore|implement) (it|them|this|that|these|those)(?=[,.!?]|$| (?:and|but|for|in|on|to|with|without|before|after|again|first|now|so|as|from|like|by)\b)/i.exec(prose);
+  if (pronoun && !hasLiteral) {
+    suggestions.push(`What does “${pronoun[1]}” refer to? Name the file, feature or passage in the first sentence.`);
+  }
+  const longest = prose.split(/[.!?\n]+/).reduce((max, sentence) => Math.max(max, words(sentence).length), 0);
+  if (longest >= 35) {
+    suggestions.push(`One sentence contains ${longest} words. State the goal first, then give each step or constraint its own line.`);
+  }
+  const phrase = /\b(due to|because of|in spite of) the fact that\b/i.exec(prose);
+  if (phrase) {
+    const replacement = /^in spite/i.test(phrase[1]) ? 'although' : 'because';
+    suggestions.push(`For a shorter sentence, consider “${replacement}” in place of “${phrase[0]}”.`);
+  }
+  return suggestions;
+}
+
 /** Up to three tips for the author. Empty for prompts that are not mostly English. */
 export function checkPrompt(text: string): string[] {
   const trimmed = text.trim();
@@ -102,9 +122,10 @@ export function checkPrompt(text: string): string[] {
   if (all.length === 0) return [];
 
   const protection = protect(trimmed);
-  const prose = protection.text.replace(/\[\[PP_[a-z0-9]+_\d+\]\]/g, ' ');
+  const quoted = shieldQuotations(protection.text);
+  const prose = quoted.text.replace(TOKEN, ' ');
   const proseWords = words(prose);
-  const hasLiteral = protection.literals.size > 0;
+  const hasLiteral = protection.literals.size > 0 || quoted.quotes.length > 0;
 
   // A blank left in a template is a blank in any language, so this tip comes before the English check.
   const blank = PLACEHOLDER.exec(trimmed) ?? PLACEHOLDER_CAPS.exec(trimmed);
@@ -115,7 +136,7 @@ export function checkPrompt(text: string): string[] {
   }
   const languageFree = tips.length;
 
-  if (looksNotEnglish(proseWords)) return tips;
+  if (proseWords.length === 0 || looksNotEnglish(proseWords)) return tips;
 
   if (proseWords.length < 4 && !hasLiteral) {
     tips.push('Very short. Say what you want changed, and where.');
@@ -129,14 +150,14 @@ export function checkPrompt(text: string): string[] {
   if (VAGUE_GOAL.test(prose) && proseWords.length < 12 && !hasLiteral) {
     tips.push('The goal is open-ended. Say what the result should do or look like.');
   }
-  if (proseWords.length >= 8 && !hasLiteral && tips.length === languageFree) {
-    tips.push('No file, function or error message is named. Naming one helps the agent find the right place.');
-  }
+  const clash = CONTRADICTIONS.find(([one, other]) => one.test(prose) && other.test(prose));
+  if (clash) tips.push(clash[2]);
+  tips.push(...writingTips(prose, hasLiteral));
   const vague = new Set((prose.match(VAGUE) ?? []).map((word) => word.toLowerCase().replace(/\.$/, '')));
   if (vague.size >= 2) {
     tips.push(`Vague words (${[...vague].slice(0, 4).join(', ')}): the agent will guess what they stand for.`);
   }
-  if (hasRepeatedSentence(prose)) {
+  if (hasRepeatedSentence(quoted.text)) {
     tips.push('The same sentence appears twice. Saying it once is enough.');
   }
   if ((prose.match(SHOUTED) ?? []).length >= 3 || /!{3,}/.test(prose)) {
@@ -145,8 +166,6 @@ export function checkPrompt(text: string): string[] {
   if ((prose.match(JOINERS) ?? []).length >= 3) {
     tips.push('Several tasks in one prompt. An agent handles them more reliably one at a time, or as a numbered list.');
   }
-  const clash = CONTRADICTIONS.find(([one, other]) => one.test(prose) && other.test(prose));
-  if (clash) tips.push(clash[2]);
   if (mostlyNegative(prose)) {
     tips.push('Mostly says what not to do. Agents follow "do this" more reliably than "do not do that": say what you want instead.');
   }
@@ -155,5 +174,10 @@ export function checkPrompt(text: string): string[] {
     tips.push(`Unsure wording (${[...hedges].slice(0, 3).join(', ')}): the agent cannot tell whether this is wanted. Say it is, or leave it out.`);
   }
 
+  if (proseWords.length >= 8 && !hasLiteral && tips.length === languageFree) {
+    tips.push(/\b(?:grammar|proofread|writing|english|paragraph|essay|wording|sentence|prose)\b/i.test(prose)
+      ? 'For an English review, include the passage and say who will read it.'
+      : 'No file, function or error message is named. Naming one helps the agent find the right place.');
+  }
   return tips.slice(0, MAX_TIPS);
 }

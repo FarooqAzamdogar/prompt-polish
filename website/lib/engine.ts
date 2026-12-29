@@ -102,7 +102,7 @@ function seeded(seed: number): () => number {
 }
 
 /** What the built-in engine returns for a prompt in a mode, through the same call the extension makes. */
-export async function polish(engine: Engine, text: string, mode: 'fix' | 'improve'): Promise<{ text: string; changes: string[] }> {
+export async function polish(engine: Engine, text: string, mode: 'fix' | 'improve' | 'detailed'): Promise<{ text: string; changes: string[] }> {
   const outcome = await rewritePrompt({ text, mode, provider: engine.provider });
   return { text: outcome.improvedPrompt, changes: outcome.changes };
 }

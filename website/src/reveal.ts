@@ -1,9 +1,7 @@
-// Fades sections in as they scroll into view. Only content that starts below
-// the fold is ever hidden, and only when motion is allowed, so nothing is
-// lost when this script does not run.
+// Play one short entrance when a section scrolls into view.
 import { motionAllowed, onMotionChange } from './motion';
 
-const UNITS = 'main > section:not(:first-child) > .wrap, .grid > div';
+const UNITS = 'main > section:not(:first-child) > .wrap';
 
 export function initReveal(): void {
   if (!('IntersectionObserver' in window) || !motionAllowed()) return;
@@ -20,22 +18,17 @@ export function initReveal(): void {
   );
 
   const fold = window.innerHeight;
-  const hidden: HTMLElement[] = [];
+  const units: HTMLElement[] = [];
   for (const unit of document.querySelectorAll<HTMLElement>(UNITS)) {
-    if (unit.getBoundingClientRect().top < fold) continue;
-    // Cards in a grid arrive one after another.
-    if (unit.parentElement?.classList.contains('grid')) {
-      const position = Array.from(unit.parentElement.children).indexOf(unit);
-      unit.style.setProperty('--i', String(position));
-    }
+    if (unit.getBoundingClientRect().top < fold && !unit.closest('.benefits')) continue;
     unit.classList.add('reveal');
-    hidden.push(unit);
+    units.push(unit);
     observer.observe(unit);
   }
 
   onMotionChange((allowed) => {
     if (allowed) return;
     observer.disconnect();
-    for (const unit of hidden) unit.classList.remove('reveal', 'is-in');
+    for (const unit of units) unit.classList.remove('reveal', 'is-in');
   });
 }

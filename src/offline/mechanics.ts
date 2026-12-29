@@ -1,5 +1,6 @@
 import { foreignMarkerCount, FOREIGN_MARKERS } from '../core/language';
 import { editDistance } from '../core/paths';
+import { mapProse, shieldQuotations, TOKEN } from '../core/prose';
 import { fixGrammar } from './grammar';
 import type { Speller } from './speller';
 import { TOOL_NAMES } from './techWords';
@@ -12,7 +13,6 @@ const TOOL_NAME_SET = new Set(TOOL_NAMES);
  * prose only. Placeholder tokens (code, paths, identifiers) are never touched.
  */
 
-export const TOKEN = /\[\[PP_[a-z0-9]+_\d+\]\]/g;
 const TOKEN_AT_START = /^\[\[PP_[a-z0-9]+_\d+\]\]/;
 
 /** Typed without the apostrophe, or as chat shorthand. Only unambiguous ones are listed. */
@@ -133,6 +133,9 @@ const DOUBLED = /\b([Tt]he|[Aa]n|[Tt]o|[Oo]f|[Aa]nd|[Ff]or|[Ww]ith)[ \t]+(the|an
 const QUESTION_START =
   /^(?:can|could|would|will) (?:you|i|we|it|this|someone)\b|^(?:is|are) (?:it|there|this|that)\b|^(?:do|does|did|should) (?:i|we|you|it|this|that)\b|^(?:why|how come)\b|^how (?:do|can|does|should|would|could) |^(?:what|where|which|who) (?:is|are|was|were|does|do|did|should|would|can|could|will)\b|^when (?:is|are|does|do|did|should|will) /i;
 
+const SHORT_QUESTION =
+  /^(?:what (?:if|changed|happened|failed|broke)|who (?:changed|wrote|added|removed)|how (?:did|will|is|are|was|were)|(?:does|did|is|are|can|should) (?:the|my|our|these|those)|do (?:the|my|our|these|those) (?:\w+ ){0,2}\w+s (?:work|fail|pass|run|match|load|need|support|show|crash|respond|exist))\b/i;
+
 export interface MechanicsResult {
   text: string;
   /** Spelling corrections as [typed, corrected], in the order they were made. */
@@ -144,17 +147,6 @@ export interface MechanicsResult {
   punctuation: number;
   /** False when the prose is not mostly English, so spelling was left alone. */
   english: boolean;
-}
-
-/** Applies `fn` to the prose between placeholder tokens and leaves the tokens as they are. */
-export function mapProse(text: string, fn: (prose: string, index: number) => string): string {
-  let out = '';
-  let last = 0;
-  for (const match of text.matchAll(TOKEN)) {
-    out += fn(text.slice(last, match.index), last) + match[0];
-    last = match.index + match[0].length;
-  }
-  return out + fn(text.slice(last), last);
 }
 
 function matchCase(typed: string, replacement: string): string {
@@ -259,6 +251,8 @@ const ALSO_ACRONYMS = new Set(['im', 'ur', 'u', 'wat', 'ect', 'adn', 'tho', 'thr
 /** "wat" is "what", except where it names WebAssembly text: "the wat file", "compile it to wat". */
 const WAT_FORMAT_AFTER = /^[ \t]+(?:files?|format|modules?|text|syntax|code|source|output|binary|compiler|parser|spec)\b/i;
 const WAT_FORMAT_BEFORE = /\b(?:to|into|as|from|in|of|a|compile|emit|generate|wasm|and|or)[ \t]+$/i;
+const IMPLEMENT_OBJECT =
+  /^[ \t]+(?:(?:the|a|these|those|all|new|requested|following|missing)[ \t]+){0,4}(?:features?|changes?|fixes|fix|requests?|functionality|support|tests?|requirements?|methods?|functions?|interfaces?|solutions?)\b/i;
 const SPELLING_WORD = /\b(?:typos?|misspell\w*|mis-?spelt|spell(?:ed|ing|t))\b/i;
 
 function escapeRegExp(value: string): string {
@@ -281,25 +275,6 @@ function aboutSpelling(prose: string, offset: number, typed: string, corrected: 
   return corrected.length >= 4 && SPELLING_WORD.test(clause) && new RegExp(`\\b${right}\\b`, 'i').test(clause);
 }
 
-/** Marks every character that sits inside double quotes on one line, straight or curly. */
-function quotedMask(text: string): Uint8Array {
-  const mask = new Uint8Array(text.length);
-  let open = -1;
-  let closer = '';
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i];
-    if (char === '\n') open = -1;
-    else if (open === -1 && (char === '"' || char === '“')) {
-      open = i;
-      closer = char === '"' ? '"' : '”';
-    } else if (open !== -1 && char === closer) {
-      mask.fill(1, open, i + 1);
-      open = -1;
-    }
-  }
-  return mask;
-}
-
 /** The most two-edit searches one prompt may cost. Past it, only one-edit typos are corrected. */
 export const MAX_DEEP_SEARCHES = 400;
 
@@ -314,12 +289,8 @@ function fixWords(text: string, speller: Speller, result: MechanicsResult): stri
 
   // Searching for a correction two edits away is the costly step, so it is rationed per prompt.
   let deepSearches = MAX_DEEP_SEARCHES;
-  // Quoted text is what something else says (a label, an error, a message): it is not the author's wording to fix.
-  const quoted = quotedMask(text);
-
   return mapProse(text, (prose, start) =>
     prose.replace(WORD, (typed: string, offset: number) => {
-      if (quoted[start + offset]) return typed;
       // Looked up with a plain apostrophe; what comes back keeps the author's own.
       const word = straight(typed);
       if (word !== typed) return typed; // "doesn’t" is a whole, correct word: nothing to do
@@ -393,6 +364,13 @@ function fixWords(text: string, speller: Speller, result: MechanicsResult): stri
         }
       }
 
+      // "Implant" is one edit closer than "implement". A software task
+      // supplies the missing context. Leave medical uses of "implant" alone.
+      if (/^(?:implent|implemnt|implment|implemet)$/.test(lower) && IMPLEMENT_OBJECT.test(prose.slice(offset + word.length, offset + word.length + 72))) {
+        const corrected = matchCase(word, 'implement');
+        result.spelling.push([word, corrected]);
+        return corrected;
+      }
       let suggestion = speller.suggest(lower, false);
       if (!suggestion && deepSearches > 0) {
         deepSearches--;
@@ -494,22 +472,25 @@ function endPunctuation(text: string, result: MechanicsResult): string {
     .map((line, i) => {
       const trimmed = line.replace(/\s+$/, '');
       if (!/[\p{L}\p{N})]$/u.test(trimmed)) return line; // already punctuated, blank, or ends with a token
-      // Headings and labels ("Context", "Steps") take no full stop.
-      if ((trimmed.replace(TOKEN, ' ').match(/\p{L}+/gu) ?? []).length < 4) return line;
       // A following line that starts in lowercase continues this sentence.
       const next = (lines[i + 1] ?? '').trim();
       if (/^\p{Ll}/u.test(next)) return line;
       // lastIndexOf, not a regex: a regex here rescans the line from every position.
       const lastMark = Math.max(trimmed.lastIndexOf('.'), trimmed.lastIndexOf('!'), trimmed.lastIndexOf('?'));
       const sentence = trimmed.slice(lastMark + 1).trim();
+      const question = QUESTION_START.test(sentence) || SHORT_QUESTION.test(sentence);
+      // Short labels take no full stop. Direct questions still need a question mark.
+      const wordCount = (trimmed.replace(TOKEN, ' ').match(/\p{L}+/gu) ?? []).length;
+      if (wordCount < (question ? 2 : 4)) return line;
       result.punctuation++;
-      return trimmed + (QUESTION_START.test(sentence) ? '?' : '.') + line.slice(trimmed.length);
+      return trimmed + (question ? '?' : '.') + line.slice(trimmed.length);
     })
     .join('\n');
 }
 
 /** Runs every mechanical fix on text whose technical parts are already placeholder tokens. */
 export function fixMechanics(protectedText: string, speller: Speller): MechanicsResult {
+  const quoted = shieldQuotations(protectedText);
   const result: MechanicsResult = {
     text: protectedText,
     spelling: [],
@@ -517,21 +498,14 @@ export function fixMechanics(protectedText: string, speller: Speller): Mechanics
     expanded: 0,
     capitalised: 0,
     punctuation: 0,
-    english: isEnglish(protectedText, speller),
+    english: isEnglish(quoted.text, speller),
   };
-  let text = fixWords(protectedText, speller, result);
-  if (result.english) {
-    // After spelling, so "dont" is already "don't" and the patterns see real words.
-    const grammar = fixGrammar(text, speller);
-    text = grammar.text;
-    result.grammar = grammar.fixes;
-  }
-  text = fixSpacing(text, result);
-  if (result.english) {
-    text = endPunctuation(text, result);
-    text = capitalise(text, result, speller);
-  }
-  result.text = text;
+  if (!result.english) return result;
+  // Normalize spaces first so "the  tests  is" matches the agreement rules.
+  const text = fixSpacing(fixWords(quoted.text, speller, result), result);
+  const grammar = fixGrammar(text, speller);
+  result.grammar = grammar.fixes;
+  result.text = quoted.restore(capitalise(endPunctuation(grammar.text, result), result, speller));
   return result;
 }
 

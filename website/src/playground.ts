@@ -6,6 +6,8 @@
 // the address bar and logs nothing. The only things fetched are two scripts
 // from this site, assets/engine.js and assets/words.js, asked for by name the
 // first time the box is used.
+import { canShowDiff, renderDiff } from './diff';
+import { restartAnimation } from './motion';
 import type { PlaygroundEngine, TryFormat, TryMode } from './types';
 
 const ENGINE_SCRIPT = 'assets/engine.js';
@@ -45,6 +47,8 @@ interface Parts {
   fallback: HTMLElement;
   form: HTMLElement;
   input: HTMLTextAreaElement;
+  original: HTMLElement;
+  edit: HTMLButtonElement;
   mode: HTMLSelectElement;
   format: HTMLSelectElement;
   run: HTMLButtonElement;
@@ -57,6 +61,8 @@ interface Parts {
   tips: HTMLElement;
   output: HTMLElement;
   copy: HTMLButtonElement;
+  clear: HTMLButtonElement;
+  diff: HTMLButtonElement;
   badge: HTMLElement;
   changesBox: HTMLElement;
   changes: HTMLElement;
@@ -71,6 +77,8 @@ function findParts(root: HTMLElement): Parts | null {
     fallback: one('.try-fallback'),
     form: one('.try-form'),
     input: one<HTMLTextAreaElement>('#try-input'),
+    original: one('#try-original'),
+    edit: one<HTMLButtonElement>('#try-edit'),
     mode: one<HTMLSelectElement>('#try-mode'),
     format: one<HTMLSelectElement>('#try-format'),
     run: one<HTMLButtonElement>('#try-run'),
@@ -83,6 +91,8 @@ function findParts(root: HTMLElement): Parts | null {
     tips: one('#try-tips'),
     output: one('#try-output'),
     copy: one<HTMLButtonElement>('#try-copy'),
+    clear: one<HTMLButtonElement>('#try-clear'),
+    diff: one<HTMLButtonElement>('#try-diff'),
     badge: one('#try-badge'),
     changesBox: one('#try-changes-box'),
     changes: one('#try-changes'),
@@ -99,6 +109,7 @@ export function initPlayground(): void {
   const parts = findParts(root);
   if (!parts) return;
   const { fallback, form, input, mode, format, run, status, briefBox, task, score, items, tipsBox, tips, output, copy, badge, changesBox, changes, warningsBox, warnings, samples } = parts;
+  const { clear, diff, edit, original } = parts;
 
   /** The improved prompt now showing, for Copy. Held in memory only. */
   let result = '';
@@ -106,10 +117,48 @@ export function initPlayground(): void {
   let wordsLoad: Promise<PlaygroundEngine> | null = null;
   let typingTimer = 0;
   let running = false;
+  let revision = 0;
+  const emptyOutput = output.textContent;
+  const loadError = 'Couldn’t load the editor. Check your connection and try again. Your draft is safe.';
 
   const say = (message: string, isError = false): void => {
     status.textContent = message;
     status.classList.toggle('is-error', isError);
+  };
+
+  const compare = (show: boolean): void => {
+    diff.setAttribute('aria-pressed', String(show));
+    input.hidden = show;
+    original.hidden = edit.hidden = !show;
+    output.classList.toggle('is-diff', show);
+    if (show) {
+      renderDiff(original, output, input.value, result);
+      restartAnimation(original, 'is-swapping');
+    } else {
+      original.replaceChildren();
+      output.textContent = result || emptyOutput;
+    }
+  };
+
+  // Never let Copy offer a previous example or an out-of-date rewrite.
+  const invalidate = (): void => {
+    revision++;
+    clear.disabled = !input.value;
+    for (const sample of samples) {
+      sample.setAttribute('aria-pressed', String(input.value === sample.dataset.text));
+    }
+    format.disabled = mode.value === 'fix';
+    copy.disabled = true;
+    diff.hidden = true;
+    result = '';
+    compare(false);
+    output.classList.add('is-empty');
+    output.classList.remove('is-swapping');
+    badge.textContent = '';
+    changesBox.hidden = warningsBox.hidden = true;
+    changes.replaceChildren();
+    warnings.replaceChildren();
+    say('');
   };
 
   /** The checklist and tips need the engine's code but not its word list, so they come first. */
@@ -138,14 +187,14 @@ export function initPlayground(): void {
     say('Loading the word list…');
     loadWords().then(
       () => {
-        if (!running) say('Ready. The engine is running in this page.');
+        if (!running && !result && !status.classList.contains('is-error')) say('');
         void review();
       },
       () => {
         // A failed download may be tried again on the next use.
         engineLoad = null;
         wordsLoad = null;
-        say('The engine could not be loaded. Check your connection and try again. Your text is still in the box.', true);
+        say(loadError, true);
       },
     );
   };
@@ -162,7 +211,8 @@ export function initPlayground(): void {
     briefBox.hidden = brief === null;
     if (brief) {
       task.textContent = brief.taskLabel;
-      score.textContent = `${brief.score}% of this list is in your prompt.`;
+      const count = brief.items.filter((item) => item.present).length;
+      score.textContent = `${count} of ${brief.items.length} items found · ${brief.score}/100`;
       // "Has" and "Missing" in words, so the list does not rely on a tick or a colour.
       fillList(items, brief.items.map((item) => `${item.present ? '✓ Has' : '✗ Missing'}: ${item.label}`));
     }
@@ -175,7 +225,7 @@ export function initPlayground(): void {
     if (running) return;
     // The engine's own message for an empty prompt speaks of the editor's panel, so this one case is worded for the page.
     if (!input.value.trim()) {
-      say('There is no prompt to improve yet. Type or paste one in the box, or pick a sample.', true);
+      say('Type a prompt or choose a sample first.', true);
       return;
     }
     running = true;
@@ -183,30 +233,34 @@ export function initPlayground(): void {
     const text = input.value;
     const selectedMode = mode.value;
     const selectedFormat = format.value;
+    const startedAt = revision;
     try {
       if (!wordsLoad) say('Loading the word list…');
       const engine = await loadWords();
-      if (!isMode(selectedMode) || !isFormat(selectedFormat)) return;
+      if (revision !== startedAt || !isMode(selectedMode) || !isFormat(selectedFormat)) return;
       const outcome = await engine.improve(text, selectedMode, selectedFormat);
+      if (revision !== startedAt) return;
       if (!outcome.ok) {
         // The engine's own message. The text in the box and the last result stay as they are.
         say(outcome.message, true);
         return;
       }
       result = outcome.improved;
-      output.textContent = outcome.improved;
+      compare(false);
       output.classList.remove('is-empty');
-      badge.textContent = outcome.label;
+      restartAnimation(output, 'is-swapping');
+      diff.hidden = text === result || !canShowDiff(text, result);
+      badge.textContent = text === result ? 'No edits found' : 'Ready to review';
       fillList(changes, outcome.changes);
       changesBox.hidden = outcome.changes.length === 0;
       fillList(warnings, outcome.warnings);
       warningsBox.hidden = outcome.warnings.length === 0;
       copy.disabled = false;
-      say(outcome.improved === text ? 'Done. The engine found nothing to change.' : 'Done. Read the result before you use it.');
+      say('');
     } catch {
       engineLoad = null;
       wordsLoad = null;
-      say('The engine could not be loaded. Check your connection and try again. Your text is still in the box.', true);
+      say(loadError, true);
     } finally {
       running = false;
       run.disabled = false;
@@ -214,7 +268,11 @@ export function initPlayground(): void {
   };
 
   input.addEventListener('focus', warmUp);
+  mode.addEventListener('change', invalidate);
+  format.addEventListener('change', invalidate);
   input.addEventListener('input', () => {
+    invalidate();
+    tipsBox.hidden = briefBox.hidden = true;
     warmUp();
     window.clearTimeout(typingTimer);
     typingTimer = window.setTimeout(() => void review(), TYPING_PAUSE);
@@ -227,27 +285,49 @@ export function initPlayground(): void {
   });
   run.addEventListener('click', () => void improve());
 
+  clear.addEventListener('click', () => {
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+  });
+
+  diff.addEventListener('click', () => {
+    if (!result || diff.hidden) return;
+    compare(diff.getAttribute('aria-pressed') !== 'true');
+    restartAnimation(output, 'is-swapping');
+  });
+
+  edit.addEventListener('click', () => {
+    compare(false);
+    input.focus();
+  });
+
   for (const sample of samples) {
     sample.addEventListener('click', () => {
       input.value = sample.dataset.text ?? '';
       if (isMode(sample.dataset.mode)) mode.value = sample.dataset.mode;
-      warmUp();
-      void review();
+      input.dispatchEvent(new Event('input', { bubbles: true }));
       input.focus();
     });
   }
 
   copy.addEventListener('click', () => {
     if (!result) return;
-    const refused = (): void => say('Copying is not allowed here. Select the result and copy it yourself.', true);
+    const copiedRevision = revision;
+    const refused = (): void => {
+      if (copiedRevision === revision) say('Select the result and copy it manually.', true);
+    };
     // The clipboard is only offered on pages served securely.
     if (!('clipboard' in navigator)) {
       refused();
       return;
     }
-    navigator.clipboard.writeText(result).then(() => say('Copied to your clipboard.'), refused);
+    navigator.clipboard.writeText(result).then(() => {
+      if (copiedRevision === revision) say('Copied.');
+    }, refused);
   });
 
+  invalidate();
   fallback.hidden = true;
   form.hidden = false;
 }

@@ -1,3 +1,5 @@
+import { TOKEN } from '../core/prose';
+
 /**
  * Code typed straight into a prompt, without backticks or a fence: a shell
  * command on its own line, a few lines of source, a piece of YAML, a table.
@@ -9,8 +11,6 @@
  * before any rule runs, and swapped back at the end. A line wrongly taken for
  * code is simply returned as typed, which is the safe mistake to make.
  */
-
-const TOKEN = /\[\[PP_[a-z0-9]+_\d+\]\]/g;
 
 const KEYWORD =
   /^[ \t]*(?:const|let|var|def|class|function|func|fn|import|from|export|return|if|elif|else|for|while|switch|case|try|catch|except|finally|public|private|protected|static|async|await|print|echo|raise|throw|yield|package|using|namespace|interface|type|enum|struct|impl|pub|use|mod|select|insert|update|delete|create|alter|drop)\b/i;

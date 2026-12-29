@@ -1,9 +1,10 @@
 import { stripBlankLabels } from '../core/brief';
 import type { Refinement } from '../core/policy';
+import { mapProse, shieldQuotations } from '../core/prose';
 import type { Mode, OutputFormat } from '../core/types';
 import { shieldCodeLines } from './codeLines';
 import { tighten } from './concise';
-import { fixMechanics, mapProse } from './mechanics';
+import { fixMechanics } from './mechanics';
 import type { Speller } from './speller';
 import { layoutDetailed, layoutImprove, type Layout } from './structure';
 
@@ -14,8 +15,7 @@ import { layoutDetailed, layoutImprove, type Layout } from './structure';
  * result goes through the same checks as a model's reply.
  *
  * What it does not do: understand the prompt. It will not repair a sentence
- * that makes no sense, split a long run-on, ask about an ambiguity, or notice
- * a wrong word that is spelled correctly.
+ * that makes no sense, resolve an ambiguity, or infer a missing requirement.
  */
 
 export interface OfflineResult {
@@ -92,7 +92,8 @@ export function polishOffline(
   if (filledIn !== protectedText) changes.push('Left out the checklist lines you did not fill in');
   // Lines of code typed without backticks are set aside whole, and put back untouched at the end.
   const shield = shieldCodeLines(filledIn);
-  const fixed = fixMechanics(shield.text, speller);
+  const quoted = shieldQuotations(shield.text);
+  const fixed = fixMechanics(quoted.text, speller);
   let text = fixed.text;
 
   if (fixed.spelling.length > 0) {
@@ -128,10 +129,12 @@ export function polishOffline(
     const layout: Layout = mode === 'detailed' || refinement === 'detail' ? layoutDetailed(text, format) : layoutImprove(text, format);
     if (layout.parts.length > 0) {
       text = layout.text;
-      changes.push(`Grouped your sentences under ${layout.parts.join(', ')}, without rewording them`);
+      changes.push(layout.parts.length === 1 && layout.parts[0] === 'steps'
+        ? 'Numbered the actions in the order you gave them'
+        : `Grouped your sentences under ${layout.parts.join(', ')}, without rewording them`);
     }
   }
 
   if (shield.lines > 0) changes.push(shield.lines === 1 ? 'Left 1 line that looks like code exactly as typed' : `Left ${shield.lines} lines that look like code exactly as typed`);
-  return { improvedPrompt: shield.restore(text), changes: changes.slice(0, 6) };
+  return { improvedPrompt: shield.restore(quoted.restore(text)), changes: changes.slice(0, 6) };
 }

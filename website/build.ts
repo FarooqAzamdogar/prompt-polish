@@ -18,15 +18,15 @@ import { build } from 'esbuild';
 import { buildDemoData, findRow, loadLockedText, loadResults } from './lib/data';
 import { buildLabData, loadEngine, polish } from './lib/engine';
 import { buildFilm, filmMatches, renderFilm } from './lib/film';
+import { renderHero } from './lib/hero';
 import type { StageName } from './lib/lab';
 import { renderStage } from './lib/lab';
-import { renderPlayground } from './lib/playground';
+import { renderModes, renderPlayground } from './lib/playground';
 import type { SiteInfo } from './lib/layout';
 import { layout, pageUrl, parseMeta } from './lib/layout';
-import { renderDemo, renderFlow, renderHero } from './lib/render';
+import { renderDemo, renderFlow } from './lib/render';
 
-/** The short prompt in the hero, and the long one the walk-through follows. */
-const HERO_EXAMPLE = 'paths-identifiers';
+/** The long prompt the walk-through follows. */
 const FLOW_EXAMPLE = 'long-rambling';
 
 const root = resolve(process.argv[2] ?? process.cwd());
@@ -52,11 +52,13 @@ const demoData = buildDemoData(results);
 // The engine itself, run now, for the "how the engine works" pictures.
 const engine = loadEngine(root);
 const lab = await buildLabData(engine);
+const hero = await renderHero(engine);
 const stageInclude = (name: StageName, flipped: boolean, heading: 2 | 3) => () => renderStage(name, lab, { flipped, heading });
 
 // The README's animated picture. It claims to show real engine output, so the
 // engine is run on the prompt in the picture and the two are compared.
 const film = buildFilm(readFileSync(join(root, 'docs', 'assets', 'demo.svg'), 'utf8'));
+const modeComparison = await renderModes(engine, film.prompt);
 const filmCheck = await polish(engine, film.prompt, 'improve');
 const filmVerified = film.mode === 'Improve mode' && filmMatches(film, filmCheck.text, filmCheck.changes);
 if (!filmVerified) {
@@ -64,18 +66,16 @@ if (!filmVerified) {
 }
 
 const includes: Readonly<Record<string, () => string>> = {
-  hero: () => renderHero(findRow(results.builtin, HERO_EXAMPLE), loadLockedText(root, HERO_EXAMPLE)),
+  hero: () => hero,
   flow: () => renderFlow(findRow(results.builtin, FLOW_EXAMPLE), loadLockedText(root, FLOW_EXAMPLE)),
-  'demo-first': () => renderDemo(demoData, 1),
-  'demo-all': () => renderDemo(demoData, demoData.examples.length),
-  film: () => renderFilm(film, filmVerified),
+  'demo-all': () => renderDemo(demoData),
+  film: () => renderFilm(film, filmVerified, filmCheck.text),
   playground: renderPlayground,
+  'mode-comparison': () => modeComparison,
   'lab-lock': stageInclude('lock', false, 2),
   'lab-spelling': stageInclude('spelling', true, 2),
   'lab-rules': stageInclude('rules', false, 2),
   'lab-sort': stageInclude('sort', true, 2),
-  'lab-spelling-home': stageInclude('spelling', false, 3),
-  'word-count': () => lab.wordCount.toLocaleString('en-US'),
   version: () => site.version,
 };
 

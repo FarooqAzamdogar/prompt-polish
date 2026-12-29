@@ -20,13 +20,12 @@ const HEADING_FONT = 'assets/fonts/figtree-latin-wght-normal.woff2';
 
 /** Links in the top bar. The logo leads home, and "Get started" is the button at the end. */
 const NAV: ReadonlyArray<readonly [file: string, label: string]> = [
-  ['index.html#try-title', 'Try it'],
+  ['index.html#try-title', 'Playground'],
   ['how-it-works.html', 'How it works'],
-  ['modes.html', 'Modes'],
   ['examples.html', 'Examples'],
-  ['privacy.html', 'Privacy'],
   ['faq.html', 'FAQ'],
 ];
+const GUIDES: typeof NAV = [['modes.html', 'Modes'], ['privacy.html', 'Privacy']];
 const START: readonly [file: string, label: string] = ['get-started.html', 'Get started'];
 
 export type StructuredData = 'software' | 'faq';
@@ -132,7 +131,7 @@ function softwareData(site: SiteInfo, description: string): unknown {
 
 /** Builds FAQPage data from the page's own headings and answers, so the two cannot drift apart. */
 function faqData(file: string, body: string): unknown {
-  const entries = [...body.matchAll(/<h2>([\s\S]*?)<\/h2>\s*<p>([\s\S]*?)<\/p>/g)].map((match) => ({
+  const entries = [...body.matchAll(/<summary>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>/g)].map((match) => ({
     '@type': 'Question',
     name: textOf(match[1]),
     acceptedAnswer: { '@type': 'Answer', text: textOf(match[2]) },
@@ -143,8 +142,12 @@ function faqData(file: string, body: string): unknown {
 
 export function layout(file: string, meta: PageMeta, body: string, site: SiteInfo): string {
   const current = (href: string): string => (href === file ? ' aria-current="page"' : '');
-  const nav = NAV.map(([href, label]) => `<a href="${href}"${current(href)}>${label}</a>`).join('\n        ');
-  const footerNav = [...NAV, START].map(([href, label]) => `<a href="${href}"${current(href)}>${label}</a>`).join('\n          ');
+  const navLink = ([href, label]: readonly [string, string]): string => {
+    const target = file === 'index.html' ? href.replace('index.html#', '#') : href;
+    return `<a href="${target}"${current(href)}>${label}</a>`;
+  };
+  const nav = NAV.map(navLink).join('\n        ');
+  const footerNav = [...NAV, ...GUIDES, START].map(navLink).join('\n          ');
   const styles = ['assets/site.css', ...meta.styles].map((href) => `\n  <link rel="stylesheet" href="${escapeHtml(href)}">`).join('');
   const title = escapeHtml(meta.title);
   const description = escapeHtml(meta.description);
@@ -189,18 +192,25 @@ export function layout(file: string, meta: PageMeta, body: string, site: SiteInf
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="index.html"${current('index.html')}><img src="assets/logo.svg" width="32" height="32" alt=""> PromptPolish</a>
-      <nav aria-label="Main">
+      <button class="menu-toggle" type="button" aria-controls="main-nav" aria-expanded="false" aria-label="Menu" hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+      </button>
+      <nav id="main-nav" aria-label="Main">
         ${nav}
-        <a href="${REPOSITORY}">Source on GitHub</a>
+        <a class="mobile-start" href="${START[0]}"${current(START[0])}>${START[1]}</a>
       </nav>
       <div class="theme-switch" role="group" aria-label="Colour theme" hidden>
-        <button type="button" data-theme-choice="light" aria-pressed="true">Light</button>
-        <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+        <button type="button" data-theme-choice="light" aria-pressed="true" aria-label="Light" title="Light">
+          <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
+        </button>
+        <button type="button" data-theme-choice="dark" aria-pressed="false" aria-label="Dark" title="Dark">
+          <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4a9 9 0 1 0 10.8 10.8Z"/></svg>
+        </button>
       </div>
-      <a class="button is-small" href="${START[0]}"${current(START[0])}>${START[1]}</a>
+      <a class="button is-small" href="${START[0]}"${current(START[0])}>${START[1]} <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
     </div>
   </header>
-  <main id="main">
+  <main id="main" class="${file === 'index.html' ? 'home' : 'guide'}">
 ${body.trim()}
   </main>
   <footer class="site-footer">
@@ -209,12 +219,13 @@ ${body.trim()}
         <a class="brand" href="index.html"><img src="assets/logo.svg" width="32" height="32" alt=""> PromptPolish</a>
         <nav aria-label="Footer">
           ${footerNav}
-          <a href="${REPOSITORY}">PromptPolish source code on GitHub</a>
+          <a href="${REPOSITORY}">GitHub ↗</a>
         </nav>
       </div>
-      <p>PromptPolish is on the <a href="${MARKETPLACE}">VS Code Marketplace</a>. It is not on Open VSX, the registry Cursor uses, so for Cursor you install the file from the <a href="${LATEST_RELEASE}">latest release on GitHub</a> (${escapeHtml(site.version)}). It is open source under the MIT licence and has no telemetry.</p>
-      <p>Tested on VS Code 1.151.1 (Windows). Not yet tested in Cursor or against a live provider account.</p>
-      <p>Set in Figtree, Instrument Sans and Martian Mono, served from this site under the SIL Open Font License. This site uses no cookies; it remembers your light or dark choice in your browser, and nothing else.</p>
+      <div class="footer-bottom">
+        <span>PromptPolish ${escapeHtml(site.version)} · MIT license</span>
+        <a href="privacy.html#site-title">No tracking or cookies</a>
+      </div>
     </div>
   </footer>
 </body>

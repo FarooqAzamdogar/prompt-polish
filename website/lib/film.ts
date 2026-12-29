@@ -147,14 +147,26 @@ export function filmMatches(film: Film, improved: string, changes: readonly stri
   return flat(film.improved) === flat(improved) && film.changes.length > 0 && film.changes.every((change) => changes.includes(change));
 }
 
-export function renderFilm(film: Film, verified: boolean): string {
+export function renderFilm(film: Film, verified: boolean, currentResult: string): string {
+  // The README picture is too wide to read on a phone. The compact player
+  // uses the same draft and the current editor's real paragraph breaks.
+  const compact = currentResult.split(/\n\n+/).map((section) => {
+    const [first, ...rest] = section.split('\n');
+    const label = rest.length ? first.replace(/:$/, '') : 'Polished';
+    const body = rest.length ? rest.join('\n') : first;
+    return `<li><strong>${escapeHtml(label)}</strong><p>${escapeHtml(body)}</p></li>`;
+  });
   const claim = verified
-    ? 'The prompt and the result in it are what the built-in engine returns today: the site build runs the engine on the same prompt and compares.'
-    : 'It illustrates the steps; the wording in it may differ from what the current engine returns.';
+    ? 'The example matches the built-in editor’s output for this prompt.'
+    : 'This example may differ from the current editor’s output.';
   return `<figure class="film" id="film">
       <div class="frame is-dusk">
-        <div class="film-screen" tabindex="0" role="group" aria-label="Animated picture of a prompt being improved. On a narrow screen, scroll sideways to see all of it.">
+        <div class="film-screen" role="group" aria-label="A bug report before and after editing">
           ${film.svg}
+          <ol class="film-compact">
+            <li><strong>Draft</strong><p>${escapeHtml(film.prompt)}</p></li>
+            ${compact.join('\n            ')}
+          </ol>
         </div>
       </div>
       <div class="film-controls" hidden>
@@ -162,6 +174,6 @@ export function renderFilm(film: Film, verified: boolean): string {
         <button type="button" class="film-replay button-quiet">Replay</button>
         <div class="film-progress" aria-hidden="true"><div class="film-progress-bar"></div></div>
       </div>
-      <figcaption>An animation, not a screen recording: it is the picture from the project's README, drawn as SVG. ${escapeHtml(claim)}</figcaption>
+      <figcaption>${escapeHtml(claim)}</figcaption>
     </figure>`;
 }

@@ -1,4 +1,5 @@
 import { looksNotEnglish } from './language';
+import { shieldQuotations, TOKEN } from './prose';
 import { protect } from './protect';
 
 /**
@@ -345,12 +346,13 @@ export function reviewPrompt(text: string): PromptBrief | undefined {
 
   const filled = filledLabels(trimmed);
   const protection = protect(stripBlankLabels(trimmed));
-  const prose = protection.text.replace(/\[\[PP_[a-z0-9]+_\d+\]\]/g, ' ');
+  const quoted = shieldQuotations(protection.text);
+  const prose = quoted.text.replace(TOKEN, ' ');
   const proseWords = words(prose);
   if (proseWords.length < 2) return undefined;
   if (looksNotEnglish(proseWords)) return undefined;
 
-  const literals = [...protection.literals.values()];
+  const literals = [...protection.literals.values(), ...quoted.quotes];
   const task = detectTask(prose);
   let total = 0;
   let present = 0;

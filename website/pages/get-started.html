@@ -1,117 +1,66 @@
-<!--meta {"title":"Install PromptPolish in VS Code or Cursor | Prompt improver","description":"Install PromptPolish from the VS Code Marketplace, or from a VSIX file in Cursor, and improve your first prompt for Claude Code, Codex or Copilot Chat. No API key."} -->
+<!--meta {"title":"Install PromptPolish in VS Code or Cursor","description":"Install PromptPolish, edit a draft with a keyboard shortcut, and review the changes. The default editor works offline without an API key."} -->
 <section>
-  <div class="wrap">
-    <h1>Get started with PromptPolish</h1>
-    <p class="lede">Install the extension from the VS Code Marketplace and improve your first prompt. No API key or account is needed. It takes a few minutes.</p>
-    <p class="note">PromptPolish is on the VS Code Marketplace. It is not on Open VSX, the registry Cursor uses, so in Cursor you install it from a file. It has been tested on VS Code 1.151.1 on Windows. It has not yet been tested in Cursor.</p>
-  </div>
-</section>
-
-<section aria-labelledby="install-title">
-  <div class="wrap">
-    <h2 id="install-title">1. Install</h2>
-    <p class="prose">You need VS Code 1.100 or later, or an editor built on it.</p>
-    <h3>In VS Code, from the Marketplace</h3>
-    <ol class="prose">
-      <li>Open the Extensions view: <code>Ctrl+Shift+X</code>, or <code>Cmd+Shift+X</code> on macOS.</li>
-      <li>Search for <strong>PromptPolish</strong>.</li>
-      <li>Choose <strong>Install</strong>.</li>
+  <div class="wrap prose">
+    <p class="eyebrow">Get started</p>
+    <h1>Set up PromptPolish</h1>
+    <p class="lede">You’ll need VS Code 1.100 or later, or an editor based on it.</p>
+    <h2 id="install-title">1. Install the extension</h2>
+    <p>In VS Code, open <strong>Extensions</strong>, search for <strong>PromptPolish</strong> and choose <strong>Install</strong>.</p>
+    <p class="cta"><a class="button" href="https://marketplace.visualstudio.com/items?itemName=FarooqAzam.promptpolish">Open VS Code Marketplace ↗</a> <a href="#vsix">Install version <!--include version--> from GitHub</a></p>
+    <details id="vsix">
+      <summary>Install from a file in Cursor or VS Code</summary>
+      <p>Cursor requires a VSIX file. We’ve tested the extension in VS Code on Windows. Cursor testing is still pending.</p>
+      <ol>
+        <li>Download the <code>.vsix</code> file from the <a href="https://github.com/FarooqAzamdogar/prompt-polish/releases/latest">latest GitHub release</a>.</li>
+        <li>Open the Command Palette with <code>Ctrl+Shift+P</code> or <code>Cmd+Shift+P</code> on macOS.</li>
+        <li>Run <strong>Extensions: Install from VSIX…</strong> and select the file.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Install from a terminal</summary>
+      <pre><code>code --install-extension FarooqAzam.promptpolish</code></pre>
+      <p>To build from source, run <code>npm ci</code> and <code>npm run package</code> in the repository. Then install the local file.</p>
+      <pre><code>code --install-extension promptpolish-<!--include version-->.vsix</code></pre>
+    </details>
+    <h2 id="use-title">2. Edit your first prompt</h2>
+    <ol>
+      <li>Select your draft and press <code>Ctrl+Alt+P</code> or <code>Cmd+Alt+P</code> on macOS. You can also run <strong>PromptPolish: Improve Prompt</strong> from the Command Palette.</li>
+      <li>In the sidebar, choose <strong>Improve prompt</strong>. The default editor works offline.</li>
+      <li>Review the edits. Choose <strong>Copy</strong> to paste the prompt into chat or <strong>Replace selection</strong> to update your file.</li>
     </ol>
-    <p class="cta"><a class="button" href="https://marketplace.visualstudio.com/items?itemName=FarooqAzam.promptpolish">Open PromptPolish on the VS Code Marketplace</a></p>
-    <p class="prose">Or install it from a terminal:</p>
-    <pre><code>code --install-extension FarooqAzam.promptpolish</code></pre>
-    <h3>In Cursor, or anywhere else, from the file</h3>
-    <p class="prose">PromptPolish is not on Open VSX, the registry Cursor uses, so there you install the release file.</p>
-    <ol class="prose">
-      <li>Download <code>promptpolish-<!--include version-->.vsix</code> from the <a href="https://github.com/FarooqAzamdogar/prompt-polish/releases/latest">latest PromptPolish release on GitHub</a>. Or build it yourself from the source: <code>npm install</code>, then <code>npm run package</code>.</li>
-      <li>Open the Command Palette: <code>Ctrl+Shift+P</code>, or <code>Cmd+Shift+P</code> on macOS.</li>
-      <li>Run <strong>Extensions: Install from VSIX...</strong> and choose the file.</li>
-    </ol>
-    <p class="prose">The same file installs in VS Code from a terminal:</p>
-    <pre><code>code --install-extension promptpolish-<!--include version-->.vsix</code></pre>
-  </div>
-</section>
-
-<section aria-labelledby="provider-title">
-  <div class="wrap">
-    <h2 id="provider-title">2. Optional: choose an LLM provider</h2>
-    <p class="prose">Out of the box PromptPolish uses its built-in engine: a spelling corrector and sentence rules that run on your computer, with no key and nothing sent anywhere. It corrects English and groups your sentences, but it does not understand or reword them. If you want a model to do the rewriting, set <code>promptPolish.provider</code> to one of these:</p>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr><th scope="col">Provider</th><th scope="col">You need</th><th scope="col">Set it up</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Anthropic</td><td>An API key from the Claude Console</td><td>Run <strong>PromptPolish: Set or Replace API Key</strong> and choose Anthropic</td></tr>
-          <tr><td>OpenAI</td><td>An API key from the OpenAI platform</td><td>Run <strong>PromptPolish: Set or Replace API Key</strong> and choose OpenAI</td></tr>
-          <tr><td>Local model (Ollama, LM Studio)</td><td>A model server running on this computer. No API key</td><td>Set <code>promptPolish.openai.baseUrl</code> to its address, for example <code>http://localhost:11434/v1</code>, and <code>promptPolish.openai.model</code> to a model it has</td></tr>
-          <tr><td>Editor models</td><td>An editor that offers models to extensions, such as VS Code with GitHub Copilot</td><td>Set <code>promptPolish.provider</code> to <code>vscode-lm</code> and allow access when asked</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="prose">Your key is stored in the editor's secret storage, not in settings. Your provider charges you for each rewrite at its normal rates. PromptPolish adds nothing on top.</p>
-    <p class="prose">For OpenAI, check that <code>promptPolish.openai.model</code> names a model your account can use and that supports structured output.</p>
-  </div>
-</section>
-
-<section aria-labelledby="use-title">
-  <div class="wrap">
-    <h2 id="use-title">3. Improve a prompt</h2>
-    <h3>From a selection</h3>
-    <p class="prose">Select the rough prompt in any file and press <code>Ctrl+Alt+P</code> (<code>Cmd+Alt+P</code> on macOS), or run <strong>PromptPolish: Improve Prompt</strong>. Only the selected text is used; the rest of the file is not read.</p>
-    <h3>From the sidebar</h3>
-    <p class="prose">Type or paste into <strong>Your prompt</strong> and choose <strong>Improve prompt</strong>, or press <code>Ctrl+Enter</code>.</p>
-    <h3>Then</h3>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr><th scope="col">Action</th><th scope="col">What happens</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Copy</td><td>The improved prompt goes to your clipboard.</td></tr>
-          <tr><td>Replace selection</td><td>Your selected text is replaced in one edit that Undo reverses. If that text changed in the meantime, nothing is replaced.</td></tr>
-          <tr><td>Send to terminal</td><td>You pick the terminal and confirm. A one-line prompt is typed without pressing Enter. A longer one is copied for you to paste.</td></tr>
-          <tr><td>Open comparison</td><td>Original and improved open side by side in the editor's diff view.</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<section aria-labelledby="agents-title">
-  <div class="wrap">
-    <h2 id="agents-title">Using it with your agent</h2>
-    <h3>Claude Code or Codex in the terminal</h3>
-    <p class="prose">Start the agent in the integrated terminal so it is waiting for input. Improve your prompt, then choose <strong>Send to terminal</strong> and pick that terminal. For a multi-line prompt, PromptPolish copies it and brings the terminal forward; paste it yourself. You press Enter when you are ready.</p>
-    <p class="prose">PromptPolish cannot see what is running in a terminal. If you pick a plain shell, a one-line prompt lands on the command line, unsubmitted.</p>
-    <h3>Copilot Chat, Cursor chat and others</h3>
-    <p class="prose">Use <strong>Copy</strong> and paste into the chat box. In VS Code's chat you can also ask the agent to polish a prompt with the <code>#polishPrompt</code> tool; the editor asks you to confirm before it runs.</p>
-    <h3>As a tool the agent can call (MCP)</h3>
-    <p class="prose">The extension ships a Model Context Protocol server with two tools, <code>polish_prompt</code> and <code>check_prompt</code>. It always uses the built-in engine, so it needs no key and sends nothing. Run <strong>PromptPolish: Copy MCP Server Setup</strong>, choose Claude Code, Cursor or VS Code, and paste the result where that tool keeps its MCP servers. It needs Node.js on your PATH. The server passes a check against the official MCP client library; it has not yet been connected to those tools themselves.</p>
-    <h3>As a reusable command</h3>
-    <p class="prose"><strong>Export as file…</strong> writes a prompt as a Claude Code skill, a Copilot prompt file, a Codex skill, a Gemini CLI command or plain Markdown. You confirm the file before it is written.</p>
-  </div>
-</section>
-
-<section aria-labelledby="trouble-title">
-  <div class="wrap">
-    <h2 id="trouble-title">If something goes wrong</h2>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr><th scope="col">Message</th><th scope="col">What to do</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>No API key is set</td><td>Use the button in the message to add one.</td></tr>
-          <tr><td>The provider rejected the API key</td><td>Set the key again. Check it has not been revoked.</td></tr>
-          <tr><td>Rate limit reached</td><td>Wait a moment and choose Try again.</td></tr>
-          <tr><td>Could not reach the provider</td><td>Check your connection or proxy, then try again.</td></tr>
-          <tr><td>The model is not recognized</td><td>Fix the model ID in settings.</td></tr>
-          <tr><td>The rewrite was rejected</td><td>The model changed protected text or replied in the wrong format. Try again.</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="prose">Most of these messages can only appear with an LLM provider: the built-in engine needs no key and makes no request. In every case your prompt stays in the panel, and so does the last result that was accepted.</p>
-    <p class="prose">Next: see <a href="modes.html">what each rewriting mode changes</a>, or <a href="examples.html">browse before-and-after examples</a>.</p>
+    <p><a href="modes.html">Compare the three editing modes</a> or <a href="index.html#try-title">try a draft in your browser</a>.</p>
+    <h2>More options</h2>
+    <details id="agents-title">
+      <summary>Use a terminal or chat agent</summary>
+      <p><strong>Claude Code or Codex</strong> — Start your agent first. Choose <strong>Send to terminal</strong> and confirm the target. PromptPolish types a single line or copies multiple lines for you to paste. Check the terminal before pressing Enter.</p>
+      <p><strong>Copilot or Cursor chat</strong> — Copy the result and paste it into chat. In VS Code chat, you can also use <code>#polishPrompt</code> and confirm when asked.</p>
+      <p>Choose <strong>Open comparison</strong> to see the two versions side by side. <strong>Export as file…</strong> saves a reusable command or Markdown file.</p>
+    </details>
+    <details id="provider-title">
+      <summary>Connect an optional language model</summary>
+      <p>For rephrasing, set <code>promptPolish.provider</code> in your editor settings. Read <a href="privacy.html#flow-title">what the provider receives</a> before sending a prompt.</p>
+      <ul>
+        <li><strong>Anthropic or OpenAI</strong> — Choose <code>anthropic</code> or <code>openai</code>, then run <strong>PromptPolish: Set or Replace API Key</strong>. For OpenAI, set <code>promptPolish.openai.model</code> to a model that supports structured output.</li>
+        <li><strong>Local server</strong> — Choose <code>openai</code>, set <code>promptPolish.openai.baseUrl</code> to your server address, such as <code>http://localhost:11434/v1</code>, and choose an installed model. A local server needs no API key.</li>
+        <li><strong>Editor models</strong> — Choose <code>vscode-lm</code> and allow access when prompted.</li>
+      </ul>
+      <p>The editor stores your key in secret storage. Your provider’s rates apply. Set the provider to <code>offline</code> to return to local editing.</p>
+    </details>
+    <details>
+      <summary>Set up the MCP tools</summary>
+      <p>Add Node.js to your PATH. Run <strong>PromptPolish: Copy MCP Server Setup</strong>, choose your client and paste the setup into its MCP configuration.</p>
+      <p>The server runs <code>polish_prompt</code> and <code>check_prompt</code> locally. It passed a test with the MCP client library. Connections to Claude Code, Cursor and VS Code still need testing.</p>
+    </details>
+    <details id="trouble-title">
+      <summary>Troubleshoot a failed rewrite</summary>
+      <p>Your draft stays in the panel after a failure.</p>
+      <ul>
+        <li><strong>Missing or rejected key</strong> — Check your provider account and set the key again.</li>
+        <li><strong>Rate limit</strong> — Wait and choose <strong>Try again</strong>.</li>
+        <li><strong>Connection failed</strong> — Check your network, proxy or local server.</li>
+        <li><strong>Unknown model</strong> — Verify the model ID in settings.</li>
+        <li><strong>Rejected rewrite</strong> — The response format or protected text changed. Retry or switch to offline editing.</li>
+      </ul>
+    </details>
   </div>
 </section>

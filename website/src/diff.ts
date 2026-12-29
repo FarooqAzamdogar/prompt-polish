@@ -5,6 +5,34 @@ export interface DiffPart {
   text: string;
 }
 
+/** Keep the two texts intact. Adding markup never changes the text someone
+ * selects to copy, even for a prompt containing HTML or multiple lines. */
+export function renderDiff(draft: HTMLElement, result: HTMLElement, before: string, after: string): void {
+  const left = document.createDocumentFragment();
+  const right = document.createDocumentFragment();
+  for (const part of diffWords(splitWords(before), splitWords(after))) {
+    if (part.kind === 'same') {
+      left.append(part.text);
+      right.append(part.text);
+      continue;
+    }
+    const node = document.createElement(part.kind);
+    node.textContent = part.text;
+    const target = part.kind === 'del' ? left : right;
+    target.append(part.text.trim() ? node : part.text);
+  }
+  draft.replaceChildren(left);
+  result.replaceChildren(right);
+}
+
+// The alignment table is quadratic. For very long prompts use the engine's
+// change list and the two original panes, without allocating a large matrix.
+export function canShowDiff(before: string, after: string): boolean {
+  const a = splitWords(before).length;
+  const b = splitWords(after).length;
+  return (a + 1) * (b + 1) <= 2_000_000 && a + b <= 5000;
+}
+
 /** Splits text into words and the runs of white space between them, losing nothing. */
 export function splitWords(text: string): string[] {
   return text.match(/\s+|[^\s]+/g) ?? [];

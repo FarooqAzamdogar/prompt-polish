@@ -1,26 +1,21 @@
-<!--meta {"title":"AI prompt examples, before and after | PromptPolish","description":"Real before-and-after prompts for AI coding agents: typos fixed, code, file paths and error messages kept exact. Built-in offline engine and Claude Opus output.","scripts":["assets/demo.js"]} -->
-<section>
-  <div class="wrap">
-    <h1>Before-and-after prompt examples</h1>
-    <p class="lede">Messy prompts and what PromptPolish made of them, with the built-in engine and with a model. Pick one, and turn on the word diff to see exactly what changed.</p>
-    <p class="prose">These are saved results. To run the built-in engine on a prompt of your own, use the <a href="index.html#try-title">Try it box on the home page</a>.</p>
-  </div>
-</section>
-
+<!--meta {"title":"Before and after examples | PromptPolish","description":"Compare eight saved prompts, see how each editor revised them, and follow a longer request step by step.","scripts":["assets/demo.js"]} -->
 <section aria-labelledby="demo-title">
   <div class="wrap">
-    <h2 id="demo-title">Try the examples</h2>
+    <p class="eyebrow">Examples</p>
+    <h1 id="demo-title">Before and after</h1>
+    <p class="lede">Pick a saved example and highlight the edits, or <a href="index.html#try-title">try your own prompt</a>.</p>
     <!--include demo-all-->
+    <details id="source-title">
+      <summary>Where did these examples come from?</summary>
+      <p>These are eight of our 30 test prompts. We saved the built-in editor’s results on 23 December 2026. Claude Opus ran in a test environment on 22 December. Your results can vary.</p>
+      <p>The checks accepted all 30 replies, but the model dropped “kaam nahi kar raha” in the Roman Urdu example. Always review the meaning. <a href="https://github.com/FarooqAzamdogar/prompt-polish/tree/main/evals/results">See all test results on GitHub</a>.</p>
+    </details>
   </div>
 </section>
-
-<section aria-labelledby="source-title">
+<section aria-labelledby="how-title">
   <div class="wrap">
-    <h2 id="source-title">Where these come from</h2>
-    <p class="prose">The prompts are synthetic. They were written for PromptPolish's evaluation corpus, which has 30 cases covering short and long requests, code, SQL, stack traces, regular expressions, paths, identifiers, URLs, exact error strings, numbers and versions, Roman Urdu, Urdu, Spanish, French, ambiguity, contradictions, negation, repeated file names, escaped JSON and instruction-like text.</p>
-    <p class="prose">The built-in engine results are what the extension's default engine returned for each prompt on 23 December 2026. It is a spelling corrector and sentence rules, with no AI and no network request. All 30 passed the extension's checks. It corrects English only, so the Roman Urdu and Spanish prompts come back word for word, and it does not reword or ask questions.</p>
-    <p class="prose">The model results are real model output. On 22 December 2026 a Claude Opus model was given PromptPolish's exact instructions and each prompt, once, and every reply was passed through the same validation the extension uses. All 30 were accepted with their technical text intact.</p>
-    <p class="note">The model run used a test harness, not a production API key, so it shows how the instructions behave but is not a measurement of the shipped product. Results with your provider and model will differ, and one of the 30 rewrites did lose a detail (the Roman Urdu example drops "kaam nahi kar raha", which the extension flagged with a warning). Read every rewrite before you send it.</p>
-    <p class="prose">All 30 prompts and both sets of results are in the <a href="https://github.com/FarooqAzamdogar/prompt-polish">PromptPolish repository on GitHub</a>, under <code>evals/results</code>.</p>
+    <p class="eyebrow">Walkthrough</p>
+    <h2 id="how-title">Follow a longer request</h2>
+    <!--include flow-->
   </div>
 </section>

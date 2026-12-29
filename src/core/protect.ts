@@ -58,7 +58,7 @@ const FILE_NAME = /\b[\w-]+\.(?:tsx?|jsx?|mjs|cjs|json|py|rb|go|rs|java|kt|cs|cp
 // spans are taken before the smaller ones they contain.
 const PATTERNS: RegExp[] = [
   // Double-quoted text that looks technical (an error message, a UI string with symbols).
-  /"(?=[^"\n]{3,200}")(?=[^"\n]*(?:[:_{}()<>=\\/#]|\d|[a-z][A-Z]|\b(?:[Ee]rror|[Ee]xception|undefined|null|[Cc]annot|[Ff]ailed|[Ii]nvalid|[Uu]nexpected)\b))[^"\n]+"/y,
+  /(?<!\\)"(?=[^"\n]{3,200}(?<!\\)")(?=[^"\n]*(?:[:_{}()<>=\\/#]|\d|[a-z][A-Z]|\b(?:[Ee]rror|[Ee]xception|undefined|null|[Cc]annot|[Ff]ailed|[Ii]nvalid|[Uu]nexpected)\b))[^"\n]+"/y,
   // A Copilot-style file mention, kept whole: #file:src/app.ts
   /(?<![\w#])#file:[^\s,;)"'`]*[^\s,;)"'`.!?:]/y,
   // Call: foo(), res.json()

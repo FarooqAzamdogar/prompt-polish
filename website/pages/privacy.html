@@ -1,84 +1,34 @@
-<!--meta {"title":"Offline prompt improver, no telemetry | PromptPolish privacy","description":"PromptPolish works offline by default: its built-in engine sends nothing. No telemetry, no account, no server. See what is sent if you choose an LLM provider."} -->
+<!--meta {"title":"Privacy and offline editing | PromptPolish","description":"Learn what stays on your device, what PromptPolish saves and what an optional provider receives."} -->
 <section>
-  <div class="wrap">
-    <h1>Privacy and security</h1>
-    <p class="lede">By default PromptPolish sends nothing: its built-in engine runs on your computer. If you choose an LLM provider, it sends the prompt you ask it to improve to that one provider, and that is the only network request it makes.</p>
-  </div>
-</section>
-
-<section aria-labelledby="flow-title">
-  <div class="wrap">
-    <h2 id="flow-title">Where your prompt goes</h2>
-    <p class="prose">With the default built-in engine, nowhere: the prompt is corrected on your computer and no request is made. The steps below apply only when you choose an LLM provider.</p>
-    <ol class="prose">
-      <li>You select or type a prompt and ask for a rewrite.</li>
-      <li>The extension, running inside your editor, sends that prompt and its rewriting instructions straight to your provider: the Anthropic API, the OpenAI API, or your editor's Language Model API.</li>
-      <li>The provider's reply comes back to your editor and is shown to you.</li>
-    </ol>
-    <p class="prose">There is no PromptPolish server, account, analytics or telemetry.</p>
-    <p class="note">Placeholders stop the model from altering your code and paths. They do not hide them: the request includes what each placeholder stands for, so your provider receives that text.</p>
-  </div>
-</section>
-
-<section aria-labelledby="not-title">
-  <div class="wrap">
-    <h2 id="not-title">What it does not do</h2>
-    <ul class="prose">
-      <li>It does not read your files or index your workspace. With nothing selected, the command opens the panel and reads nothing.</li>
-      <li>It does not capture keystrokes or read terminal output.</li>
-      <li>It does not run anything the model writes, and it never submits a prompt to an agent for you.</li>
-      <li>It does not switch to another provider or model when a request fails.</li>
-      <li>It does not write your prompts to disk, unless you press <strong>Save</strong> to keep one.</li>
+  <div class="wrap prose">
+    <p class="eyebrow">Privacy</p>
+    <h1>Where your text goes</h1>
+    <p class="lede">The built-in editor runs on your computer. Your prompt stays there. PromptPolish has no server, user accounts or telemetry.</p>
+    <h2 id="site-title">In the playground</h2>
+    <p>The <a href="index.html#try-title">playground</a> edits text in your browser. It never uploads, logs or saves your draft. The site remembers your theme choice in local storage and uses no cookies or analytics.</p>
+    <details>
+      <summary>Which files does the site load?</summary>
+      <p>Fonts, images and scripts come from this site. The first time you use the editor, it downloads the editing rules and English word list.</p>
+      <p>Our host, Netlify, adds a badge script from the same address. On 24 December 2026, the site’s content policy blocked the badge and we saw no data stored by that script.</p>
+    </details>
+    <h2 id="flow-title">With a model provider</h2>
+    <p>If you <a href="get-started.html#provider-title">choose a model</a>, the extension sends your prompt and editing instructions directly to that provider. Its reply appears in your editor.</p>
+    <p class="note"><strong>Your provider receives the code and paths in your prompt.</strong> Placeholders protect the wording during a rewrite. The request also includes the original values.</p>
+    <p id="provider-title">Check your provider’s policies on retention, usage and fees before sharing confidential text. A failed request never triggers a switch to another provider.</p>
+    <h2 id="stored-title">In the extension</h2>
+    <ul class="ruled">
+      <li><strong>Drafts and results</strong> stay in memory while the panel is open.</li>
+      <li><strong>Saved prompts</strong> stay in plain text in the extension’s local storage when you choose Save. You can also export them to a file.</li>
+      <li><strong>API keys</strong> go into the editor’s secret storage. Mode, provider and model choices go into settings.</li>
     </ul>
-  </div>
-</section>
-
-<section aria-labelledby="stored-title">
-  <div class="wrap">
-    <h2 id="stored-title">What is stored</h2>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr><th scope="col">Data</th><th scope="col">Where</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>API keys</td><td>Your editor's secret storage. Never in settings or logs.</td></tr>
-          <tr><td>Mode, provider and model choices</td><td>Editor settings.</td></tr>
-          <tr><td>Prompts and results</td><td>In memory while the panel is open.</td></tr>
-          <tr><td>Prompts you save</td><td>Only when you press Save: plain text in your editor's storage for this extension, on this computer. Not synced, not sent anywhere.</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<section aria-labelledby="site-title">
-  <div class="wrap">
-    <h2 id="site-title">This website</h2>
-    <ul class="prose">
-      <li>It stores one thing in your browser: whether you chose the light or the dark theme. That is a single entry in the browser's local storage, kept on your device and never sent.</li>
-      <li>It sets no cookies and has no analytics, tracking scripts or advertising.</li>
-      <li>The <a href="index.html#try-title">Try it box on the home page</a> runs the engine in your browser. What you type there is not sent, not stored and not logged, and it is gone when you close the page.</li>
-      <li>Every script, font and picture comes from this site. Its pages load nothing from anywhere else.</li>
-      <li>One script is not ours. Netlify, the company that hosts this site, adds a small script to each page for its "Built with Netlify" badge. It is fetched from this site's own address. This site's security policy stops it from drawing the badge or loading anything else, and when we checked on 24 December 2026 it stored nothing in the browser.</li>
-    </ul>
-  </div>
-</section>
-
-<section aria-labelledby="provider-title">
-  <div class="wrap">
-    <h2 id="provider-title">Your provider's policies apply</h2>
-    <p class="prose">How long your provider keeps a request, whether it uses it, and what it charges are set by your agreement with that provider. PromptPolish makes no promise on their behalf. If you work with confidential code, check your provider's terms before sending prompts that contain it.</p>
-  </div>
-</section>
-
-<section aria-labelledby="limits-title">
-  <div class="wrap">
-    <h2 id="limits-title">Limits you should know</h2>
-    <ul class="prose">
-      <li>Technical text is detected by patterns. What the patterns miss is protected only by the model's instructions.</li>
-      <li>The warnings about dropped negations and changed numbers are heuristics. No warning does not prove the meaning is unchanged.</li>
-      <li>PromptPolish cannot tell which program is running in a terminal. You choose and confirm the target.</li>
-    </ul>
+    <details id="not-title">
+      <summary>What can the extension read?</summary>
+      <p>The command uses your selection and any context you add. The path checker can check whether a path you typed exists and look for nearby names in that folder. You can disable <code>promptPolish.promptCheck.paths</code>.</p>
+      <p>PromptPolish never indexes your project, records keystrokes, reads terminal output or runs a model’s response.</p>
+    </details>
+    <details id="limits-title">
+      <summary>What should I check before sending?</summary>
+      <p>Review code, secrets, numbers and negative instructions. The automatic checks can miss them. If you use a terminal, verify the target before you press Enter.</p>
+    </details>
   </div>
 </section>

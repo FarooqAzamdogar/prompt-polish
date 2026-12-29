@@ -101,8 +101,14 @@ async function run() {
       await api.replaceSelection(api.panelState().improved);
       assert.equal(document.getText(), 'before\nfix the button\nafter');
 
-      await vscode.window.showTextDocument(document);
+      // Improve reveals the panel. Direct Undo to the editor and wait for
+      // the change event to reach the extension host before reading its text.
+      await vscode.window.showTextDocument(document, { preserveFocus: false });
+      await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
+      await waitFor(() => vscode.window.activeTextEditor?.document === document, 'the original editor is active');
+      const replacedVersion = document.version;
       await vscode.commands.executeCommand('undo');
+      await waitFor(() => document.version !== replacedVersion, 'one Undo reaches the document');
       assert.equal(document.getText(), 'before\nfix teh buton\nafter');
     },
 
@@ -301,6 +307,19 @@ async function run() {
       const { warnings } = api.panelState();
       assert.ok(warnings.some((warning) => warning.startsWith('Words from your prompt with no match in the rewrite')), warnings.join(' | '));
       assert.ok(warnings.some((warning) => warning.startsWith('The rewrite may say something you did not')), warnings.join(' | '));
+    },
+
+    async 'the panel corrects agreement, preserves a quoted message and numbers explicit steps'() {
+      api.setProvider(undefined);
+      await api.improve('the tests is failing. the label says “a orange  and the the bug!!!”', 'fix');
+      const fixed = api.panelState();
+      assert.equal(fixed.verified, true);
+      assert.equal(fixed.improved, 'The tests are failing. The label says “a orange  and the the bug!!!”');
+      await api.improve('review the patch then add tests then run the build', 'improve');
+      const ordered = api.panelState();
+      assert.equal(ordered.verified, true);
+      assert.equal(ordered.improved, 'Steps:\n1. Review the patch.\n2. Add tests.\n3. Run the build.');
+      assert.deepEqual(ordered.warnings, []);
     },
 
     async 'the built-in engine works with no key, no provider and no network'() {

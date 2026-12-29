@@ -1,4 +1,4 @@
-import { mapProse } from './mechanics';
+import { mapProse } from '../core/prose';
 
 /**
  * Wordy phrases and the shorter phrase that means the same. Used only when

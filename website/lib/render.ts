@@ -1,22 +1,12 @@
-// Builds the HTML for the parts of a page that show saved results: the hero
-// example, the "How it works" walk-through and the before/after demo. All of
-// it is complete, readable HTML. The browser scripts only add motion and
-// controls on top.
+// Static examples and the five-step walk-through, drawn from saved results.
 import type { Token } from './align';
-import { alignWords, parseOutput, tokensInPromptOrder } from './align';
+import { parseOutput, tokensInPromptOrder } from './align';
 import type { EvalRow } from './data';
 import { modeLabel } from './data';
 import type { DemoData, DemoExample, EngineId, Rewrite } from '../src/types';
 
 /** The line the panel shows next to a result of the built-in engine. */
-const BUILTIN_BADGE = 'Built-in rules · no AI, nothing sent';
-
-export const PROVENANCE =
-  'These are saved results, not a live service. The built-in engine results are the actual output of ' +
-  "PromptPolish's built-in engine, a spelling corrector and sentence rules with no AI and no network request, " +
-  'saved on 23 December 2026. The model results are the actual output of a Claude Opus model given ' +
-  "PromptPolish's instructions on 22 December 2026, accepted by the extension's validation. They were produced " +
-  'in a test harness, not through a production API key. Nothing you do on this page is sent anywhere.';
+const BUILTIN_BADGE = 'Built-in editor · Offline';
 
 export function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -49,36 +39,6 @@ function assertAllLocked(html: string, text: string, locked: readonly string[], 
 function list(items: readonly string[], className: string, itemClass = ''): string {
   const attribute = itemClass ? ` class="${itemClass}"` : '';
   return `<ul class="${className}">${items.map((item) => `<li${attribute}>${escapeHtml(item)}</li>`).join('')}</ul>`;
-}
-
-// ---------------------------------------------------------------------------
-// Hero: one short prompt and what the built-in engine returned for it.
-
-export function renderHero(row: EvalRow, locked: readonly string[]): string {
-  if (row.original.includes('\n') || row.improvedPrompt.includes('\n')) throw new Error('The hero example must be one line');
-  const tokens = alignWords(row.original.split(' '), row.improvedPrompt.split(' '));
-  const after = tokens
-    .flatMap((token) => {
-      if (token.to === null) return [];
-      return [token.kind === 'same' ? markLocked(token.to, locked, 'lock') : `<ins>${escapeHtml(token.to)}</ins>`];
-    })
-    .join(' ');
-  assertAllLocked(after, row.improvedPrompt, locked, 'Hero example');
-  return `<figure class="hero-demo" id="hero-demo">
-      <div class="frame is-sun">
-        <div class="hero-panes">
-          <div class="hero-box frame-card">
-            <p class="pane-label">You type</p>
-            <p class="prompt hero-before">${escapeHtml(row.original)}</p>
-          </div>
-          <div class="hero-box hero-result frame-card">
-            <p class="pane-label">PromptPolish returns · ${escapeHtml(modeLabel(row.mode))} mode</p>
-            <p class="prompt hero-after">${after}</p>
-          </div>
-        </div>
-      </div>
-      <figcaption class="provenance">A saved result of the built-in engine, which uses no AI and sends nothing. <span class="lock">Highlighted</span> text was locked and kept character for character: the misspelled-looking path and function name are left alone, because they may be the real names in your project. <ins>Underlined</ins> words were corrected.</figcaption>
-    </figure>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -156,42 +116,42 @@ export function renderFlow(row: EvalRow, locked: readonly string[]): string {
   const steps: FlowStep[] = [
     {
       short: 'Type',
-      title: 'You type a rough prompt',
-      text: 'Type or paste it into the PromptPolish sidebar panel, or select it in a file and run <strong>PromptPolish: Improve Prompt</strong> (<code>Ctrl+Alt+P</code>). This one is from the project\'s test set, typos and all.',
+      title: 'Start with a draft',
+      text: 'Paste your prompt in the sidebar or select it in a file and press <code>Ctrl+Alt+P</code>.',
       label: 'Your prompt',
       visual: `<p class="flow-box flow-typed">${typedView(tokens)}</p>`,
-      caption: 'The prompt exactly as typed. Nothing has left your computer.',
+      caption: 'This saved example uses the built-in editor.',
     },
     {
       short: 'Lock',
-      title: 'Code, paths and error text are locked',
-      text: 'Before a word is changed, detected code, URLs, paths, file names, identifiers and quoted error messages are swapped for placeholders. A result that alters one of them is rejected, so a name that only looks misspelled stays as you wrote it.',
+      title: 'Protect the file names',
+      text: 'PromptPolish temporarily replaces detected code and paths with placeholders so the spelling rules skip them.',
       label: 'Your prompt · locked text marked',
       visual: `<p class="flow-box flow-locked">${lockedHtml}</p>`,
-      caption: `Locked in this prompt: ${lockedList}.`,
+      caption: `Protected text includes ${lockedList}.`,
     },
     {
       short: 'Fix',
-      title: 'Spelling and wrong words are fixed',
-      text: 'The built-in engine corrects English spelling, common wrong words such as "its" for "it\'s", shorthand such as "u" and "pls", capital letters and punctuation. It is a spelling corrector and a set of rules, not AI: it changes a word only when one correction clearly beats the others.',
-      label: 'Corrections · old word struck through, new word underlined',
+      title: 'Correct the English',
+      text: 'The editor checks spelling, shorthand and punctuation. Underlined words replace the crossed-out text.',
+      label: 'Corrections',
       visual: `<p class="flow-box flow-fixed">${fixedView(tokens, locked)}</p>`,
-      caption: `What the engine reported: ${list(corrections, 'flow-report')}`,
+      caption: `${list(corrections, 'flow-report')}`,
     },
     {
       short: 'Group',
-      title: 'Sentences are grouped under labels',
-      text: 'In Improve and Detailed mode your sentences are sorted under goal, context, requirements or steps, constraints and expected result. The built-in engine moves whole sentences and does not reword them, and it leaves out any label your prompt gives it nothing for.',
+      title: 'Group the instructions',
+      text: 'The editor separates the goal, context and constraints so the request is easier to follow.',
       label: `Improved · ${escapeHtml(mode)} mode`,
       visual: `<p class="flow-box flow-grouped">
             ${groupedView(row.improvedPrompt)}
           </p>`,
-      caption: `What the engine reported: ${list(grouping, 'flow-report')}`,
+      caption: `${list(grouping, 'flow-report')}`,
     },
     {
       short: 'Review',
-      title: 'You review it, then send it yourself',
-      text: 'The panel shows the result next to your prompt, with what changed and a word diff. Edit it if you like, then choose <strong>Copy</strong>, <strong>Replace selection</strong> (when the prompt came from a selection) or <strong>Send to terminal</strong>. Nothing is sent for you: PromptPolish never submits a prompt.',
+      title: 'Review the result',
+      text: 'Compare the versions and edit anything that changes your meaning. Then choose how to use the prompt.',
       label: 'Review',
       visual: `<div class="flow-review">
             <p class="flow-badge st">${escapeHtml(BUILTIN_BADGE)}</p>
@@ -200,7 +160,7 @@ export function renderFlow(row: EvalRow, locked: readonly string[]): string {
             <p class="pane-label st">Then you choose</p>
             <ul class="flow-actions"><li class="st">Copy</li><li class="st">Replace selection</li><li class="st">Send to terminal</li></ul>
           </div>`,
-      caption: 'The list is the engine\'s own report for this prompt. The three actions are among those the panel offers. This picture is an illustration, not a screenshot.',
+      caption: 'You decide when to send. PromptPolish never presses Enter.',
     },
   ];
 
@@ -252,7 +212,7 @@ function resultPane(example: DemoExample, engine: EngineId, data: DemoData): str
   const warnings =
     rewrite.warnings.length > 0 ? `\n          <p class="pane-label">Review before sending</p>\n          ${list(rewrite.warnings, 'changes warnings')}` : '';
   return `<div>
-          <p class="pane-label">Improved · ${escapeHtml(rewrite.mode)} mode · ${escapeHtml(data.engines[engine])}</p>
+          <p class="pane-label">Improved · ${escapeHtml(rewrite.mode)} · ${escapeHtml(data.engines[engine])}</p>
           <div class="prompt"${lang}>${escapeHtml(rewrite.after)}</div>${changes}${warnings}
         </div>`;
 }
@@ -272,19 +232,15 @@ function staticExample(example: DemoExample, data: DemoData): string {
     </article>`;
 }
 
-/**
- * The demo. `shown` examples are written into the page as plain HTML, so the
- * page reads the same with scripts off; the interactive controls start hidden
- * and the script swaps the two.
- */
-export function renderDemo(data: DemoData, shown: number): string {
-  const examples = data.examples.slice(0, shown);
+/** Keep the examples available as plain HTML when scripting is off. */
+export function renderDemo(data: DemoData): string {
+  const examples = data.examples;
   return `<div class="demo" id="demo">
     <div class="demo-ui" hidden>
       <div class="demo-tabs" role="group" aria-label="Choose an example"></div>
       <div class="demo-engines" role="group" aria-label="Choose what rewrites the prompt">
-        <button type="button" data-engine="builtin" aria-pressed="true">Built-in engine (default, no AI)</button>
-        <button type="button" data-engine="llm" aria-pressed="false">Claude Opus model (optional LLM provider)</button>
+        <button type="button" data-engine="builtin" aria-pressed="true">Built-in editor</button>
+        <button type="button" data-engine="llm" aria-pressed="false">Claude Opus</button>
       </div>
       <div class="demo-panes">
         <div>
@@ -292,12 +248,12 @@ export function renderDemo(data: DemoData, shown: number): string {
           <div class="prompt" id="demo-before"></div>
         </div>
         <div>
-          <p class="pane-label">Improved · <span id="demo-mode"></span> mode · <span id="demo-engine"></span></p>
+          <p class="pane-label">Improved · <span id="demo-mode"></span> · <span id="demo-engine"></span></p>
           <div class="prompt" id="demo-after" aria-live="polite"></div>
         </div>
       </div>
       <div class="demo-meta">
-        <button type="button" id="demo-diff" aria-pressed="false">Show word diff</button>
+        <button type="button" id="demo-diff" aria-pressed="false">Highlight edits</button>
         <div>
           <p class="pane-label">What changed</p>
           <ul class="changes" id="demo-changes"></ul>
@@ -311,6 +267,5 @@ export function renderDemo(data: DemoData, shown: number): string {
     <div class="demo-static">
     ${examples.map((example) => staticExample(example, data)).join('\n    ')}
     </div>
-    <p class="provenance">${escapeHtml(PROVENANCE)}</p>
   </div>`;
 }

@@ -1,5 +1,5 @@
+import { TOKEN } from '../core/prose';
 import type { OutputFormat } from '../core/types';
-import { TOKEN } from './mechanics';
 
 /**
  * Sorts the sentences of a prompt into the parts an agent needs (what to do,
@@ -25,7 +25,8 @@ const IMPERATIVES =
   'clean set test debug look help replace handle optimise optimize ensure support investigate explain review generate give tell run ' +
   'install configure migrate merge split extract verify validate put get call return send save load open close hide display render ' +
   'sort filter group format parse read store keep stop start try wrap upgrade downgrade bump revert redo undo rewrite simplify ' +
-  'document log print disable enable allow block connect deploy list describe summarize summarise compare analyze analyse apply reproduce';
+  'document log print disable enable allow block connect deploy list describe summarize summarise compare analyze analyse apply reproduce ' +
+  'edit proofread assess evaluate identify suggest restore publish';
 
 const IMPERATIVE_START = new RegExp(
   // "next", "plus" and "finally" also start a name ("Next page button", "Finally block"), so they need their comma.
@@ -192,13 +193,39 @@ export interface Layout {
   parts: string[];
 }
 
+// Only split explicit chains of instructions. "If ... then", alternatives,
+// quoted examples, and the scope of a negative must never become new orders.
+const THEN = /[.,;]?[ \t]+(?:and[ \t]+)?then,?[ \t]+/i;
+const DEPENDENT = /\b(?:if|unless|otherwise|whether|or|else|when|once|while|until|before|after|without|only|except|not|never|avoid|instead|that|which|may|might|must|should|could|would|can|will)\b|n['’]t\b/i;
+const STEP_START = /^(?:please )?(?:review|check|proofread|identify|analy[sz]e|compare|edit|rewrite|summari[sz]e|fix|add|remove|update|improve|implement|create|write|save|open|close|run|build|verify|validate|test|install|commit|push|publish|deploy|report|list|document|format|merge|restart|delete|restore|refactor|apply)\b/i;
+
+function orderedSteps(text: string, format: OutputFormat, minimum: number): Layout | undefined {
+  if (!THEN.test(text) || /[\r\n!?]/.test(text) || DEPENDENT.test(text)) return undefined;
+  const steps = text.split(THEN);
+  if (steps.length < minimum || steps.some((step) => !STEP_START.test(step) || /[.;] /.test(step))) return undefined;
+  const lines = steps.map((step, i) => {
+    const instruction = step.replace(/^[a-z]/, (letter) => letter.toUpperCase());
+    return `${i + 1}. ${instruction}${/[.\]]$/.test(instruction) ? '' : '.'}`;
+  });
+  return { text: section('Steps', lines, format), parts: ['steps'] };
+}
+
+/** A fallback belongs next to its condition, even when one is a constraint. */
+function dependsOnOrder(text: string): boolean {
+  return /\b(?:otherwise|if not|if so|in that case|or else)\b/i.test(text)
+    || (/(?:^|[.!?]\s+|\n\s*)(?:if|unless|only if|provided that)\b/i.test(text) && /\b(?:then|else|do not|don['’]?t|stop|never)\b/i.test(text))
+    || (/\bthen\b/i.test(text) && /\b(?:do not|don['’]?t|never|avoid|stop|before|after|until)\b/i.test(text));
+}
+
 /**
  * Improve: the goal first, then the situation, the remaining requests, what to
  * leave alone and the expected result. Used only when there is enough to sort.
  */
 export function layoutImprove(text: string, format: OutputFormat = 'plain'): Layout {
   const unchanged = { text, parts: [] };
-  if (alreadyStructured(text)) return unchanged;
+  if (alreadyStructured(text) || dependsOnOrder(text)) return unchanged;
+  const sequence = orderedSteps(text, format, 3);
+  if (sequence) return sequence;
   const sentences = tagSentences(text);
   const requests = pick(sentences, 'request');
   const roles = new Set(sentences.map((sentence) => sentence.role));
@@ -247,7 +274,9 @@ export function layoutImprove(text: string, format: OutputFormat = 'plain'): Lay
  */
 export function layoutDetailed(text: string, format: OutputFormat = 'plain'): Layout {
   const unchanged = { text, parts: [] };
-  if (alreadyStructured(text)) return unchanged;
+  if (alreadyStructured(text) || dependsOnOrder(text)) return unchanged;
+  const sequence = orderedSteps(text, format, 2);
+  if (sequence) return sequence;
   const sentences = tagSentences(text);
   const requests = pick(sentences, 'request');
   if (sentences.length < 2 || requests.length === 0) return unchanged;

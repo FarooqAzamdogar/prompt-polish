@@ -158,7 +158,7 @@
     if (!brief) return;
     els.briefTask.textContent = brief.taskLabel;
     const have = brief.items.filter((item) => item.present).length;
-    els.briefScore.textContent = have + ' of ' + brief.items.length + ' things an agent usually needs · ' + brief.score + '/100';
+    els.briefScore.textContent = have + ' of ' + brief.items.length + ' items found · Checklist score ' + brief.score + '/100';
     els.briefList.textContent = '';
     for (const item of brief.items) {
       const li = document.createElement('li');

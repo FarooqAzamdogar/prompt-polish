@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 (29 December 2026)
+
+- Correct common subject–verb disagreements, question forms and missing commas after introductory roles. Use nearby software terms to distinguish “implement” from “implant”.
+- Number explicit sequences of actions linked by “then” in Improve and Detailed modes. Keep conditional instructions and their alternatives together.
+- Flag long sentences, unclear pronouns and wordy phrases while you type. Quoted instructions no longer count as tasks in the checklist.
+- Preserve spacing, punctuation and sentence order inside double quotes, including in Shorter mode. Leave the formatting of non-English text alone.
+- Compare edits side by side in the browser playground. Changing your draft, mode, format or example clears the previous result to prevent copying an outdated version.
+- Explore three animated examples on the redesigned homepage. Open any example in the playground or compare the three editing modes on the same bug report.
+
 ## 0.2.4 (24 December 2026)
 
 - The README that the VS Code Marketplace shows now says how to install from the Marketplace. The copy uploaded as 0.2.3 still said "not on a marketplace yet".

@@ -1,4 +1,4 @@
-import { mapProse } from './mechanics';
+import { mapProse } from '../core/prose';
 import type { Speller } from './speller';
 
 /**
@@ -23,6 +23,8 @@ interface Rule {
   to: string;
   /** The rule is skipped when this matches the part of the clause before the match. */
   unlessEarlier?: RegExp;
+  /** Some ambiguous slips require evidence of a prior action in the same clause. */
+  needsEarlier?: RegExp;
 }
 
 /** A following word from the list, as a lookahead. The word must end there: "not-found" does not count as "not". */
@@ -55,7 +57,39 @@ const SINGULAR_AUX = "didn't|did not|doesn't|does not|can't|cannot|can not|won't
 const ASK = 'know|knows|wonder|sure|unsure|idea';
 const ASK_WIDE = `${ASK}|see|find|check|decide|determine|test|verify`;
 
+// Restrict agreement to complete, familiar subjects at a clause boundary.
+// Matching the nearest noun would corrupt "the list of files is empty",
+// "downloading the files is slow" and "the server and the client are ready".
+const CLAUSE =
+  '(?:^|(?<=[.!?;] )|(?<=\\b(?:because|when|why|how|unless|if|whether|although|while|the fact that) )|(?<=\\b(?:is|are|was|were|does not|do not|doesn\'t|don\'t) (?:not )?[a-z]{2,20} (?:and|but) ))';
+const COUNT_NOUN =
+  'app|application|button|page|screen|site|server|client|build|test|script|file|folder|path|function|method|component|module|form|field|input|user|service|request|response|endpoint|result|error|warning|issue|bug|change|feature|message|log|image|link|label|item|record|value|option|step|example|task|prompt|sentence|word|paragraph';
+const QUALIFIER = '(?:(?:new|old|first|last|current|existing|unit|integration|login|submit|save|search|selected|updated|following) )?';
+const ONE = `(?:it|he|she|(?:the|a|an|this|that|my|your|our|their) ${QUALIFIER}(?:${COUNT_NOUN}))`;
+const MANY = `(?:we|you|they|(?:the|these|those|my|your|our|their|both|all) ${QUALIFIER}(?:${COUNT_NOUN})s)`;
+const ROLE = '(?:(?:senior|junior|experienced|professional|expert|lead|technical|software|english) ){0,3}(?:developer|engineer|designer|reviewer|professor|teacher|writer|editor|tester|programmer|architect)';
+const ACTION = 'review|check|explain|fix|write|add|implement|update|improve|compare|test|run|build|create|deploy|verify|remove|apply|analy[sz]e|identify|find|edit|rewrite|proofread|assess|evaluate|suggest';
+// These verbs can also be nouns in phrases like "the app crash report".
+// Require a predicate cue before adding an ending to a singular verb.
+const SIMPLE_VERB = 'fail|work|run|load|start|stop|open|close|hang|freeze|respond|compile|connect|appear|disappear|break';
+const VERB_TAIL = before('when|whenever|every|each|during|after|before|again|sometimes|only|slowly|quickly|correctly|properly|intermittently|now|unexpectedly|immediately');
+const INDIRECT = '\\b(explain|describe|show me|tell me|find out|figure out|understand) (how|why|where|when)';
+
 const RULES: readonly Rule[] = [
+  // A role before a request is an introduction. Leave "as a user clicks" alone.
+  { find: new RegExp(`${BOS}(as) a(senior|junior|professional|software|technical|lead)(?= ${ROLE}\\b)`, 'gim'), to: '$1$2 a $3' },
+  { find: /\benglish(?= (?:professor|teacher|editor|writer|grammar|language|spelling|class|translation|version|text|writing|sentences?|words?|prose)\b)|(?<=\b(?:in|into|plain|written|spoken|to) )english(?=[.,!?;]|$)/gm, to: 'English' },
+  { find: new RegExp(`${BOS}(as (?:a|an) ${ROLE})(?= (?:please |can you |could you )?(?:${ACTION})\\b)`, 'gim'), to: '$1$2,' },
+  { find: new RegExp(`${BOS}(as (?:a|an) (?:${ROLE}|user|admin|customer|visitor))(?= (?:i|we) (?:want|need|would like)\\b)`, 'gim'), to: '$1$2,' },
+  // In an instruction, "and them fix" often means "and then fix".
+  // Keep object pronouns in "let both you and them review the changes".
+  {
+    find: new RegExp(`\\band them${before(ACTION)}`, 'gi'),
+    to: 'and then',
+    needsEarlier: new RegExp(`\\b(?:${ACTION})\\b`, 'i'),
+    unlessEarlier: /\b(?:you|him|her|me|us|them|both)\s*$|\b(?:let|watch|saw|heard|help|make|ask|asked|tell|told)\b/i,
+  },
+
   // could of -> could have. "should of course" and "the might of" are not followed by a participle.
   { find: new RegExp(`(?<!\\b(?:the|a|my|your|his|her|its|their|our) )\\b(could|should|would|must|might)(n't)? of${before(PARTICIPLE)}`, 'gi'), to: '$1$2 have' },
   { find: /\ballot of\b/gi, to: 'a lot of' },
@@ -208,6 +242,36 @@ const RULES: readonly Rule[] = [
   { find: /\b(discuss(?:ed|es|ing)?) about\b/gi, to: '$1' },
   { find: /\b(look(?:s|ed|ing)?) forward for\b/gi, to: '$1 forward to' },
   { find: /\bexplain me\b(?![-'])/gi, to: 'explain to me' },
+  // An embedded question uses statement order. A direct question retains inversion.
+  { find: new RegExp(`${INDIRECT} (can|could|should|would|will) (i|you|we|they|it)(?= [a-z]+\\b)`, 'gi'), to: '$1 $2 $4 $3' },
+  { find: new RegExp(`${INDIRECT} (is|was) (it|this|that)${before('not|so|still|slow|broken|failing|running|missing|happening|working|needed|used|called|set|stored|defined|loaded|saved|done|possible')}`, 'gi'), to: '$1 $2 $4 $3' },
+  { find: new RegExp(`${INDIRECT} does (${ONE}) (${SIMPLE_VERB})\\b`, 'gi'), to: '$1 $2 $3 $4s' },
+  { find: new RegExp(`${INDIRECT} does (${ONE}) (crash|pass)\\b`, 'gi'), to: '$1 $2 $3 $4es' },
+  { find: new RegExp(`${INDIRECT} do (${MANY}|i)${before(BASE_VERB)}`, 'gi'), to: '$1 $2 $3' },
+  // Subject–verb agreement. Keep the author's tense and choice of contraction.
+  { find: new RegExp(`${CLAUSE}(${ONE}) are\\b`, 'gim'), to: '$1 is' },
+  { find: new RegExp(`${CLAUSE}(${MANY}) is\\b`, 'gim'), to: '$1 are' },
+  { find: new RegExp(`${CLAUSE}(${ONE}) aren't\\b`, 'gim'), to: "$1 isn't" },
+  { find: new RegExp(`${CLAUSE}(${MANY}) isn't\\b`, 'gim'), to: "$1 aren't" },
+  { find: new RegExp(`${CLAUSE}(${ONE}) have\\b`, 'gim'), to: '$1 has' },
+  { find: new RegExp(`${CLAUSE}(${MANY}|i) has\\b`, 'gim'), to: '$1 have' },
+  { find: new RegExp(`${CLAUSE}(${ONE}) do(n't| not)\\b`, 'gim'), to: '$1 does$2' },
+  { find: new RegExp(`${CLAUSE}(${MANY}|i) does(n't| not)\\b`, 'gim'), to: '$1 do$2' },
+  { find: new RegExp(`${CLAUSE}(${MANY}|i) (${SIMPLE_VERB}|need|want)s\\b`, 'gim'), to: '$1 $2' },
+  { find: new RegExp(`${CLAUSE}(${MANY}|i) (crash|pass)es\\b`, 'gim'), to: '$1 $2' },
+  { find: new RegExp(`${CLAUSE}(${ONE}) (${SIMPLE_VERB})${VERB_TAIL}`, 'gim'), to: '$1 $2s' },
+  { find: new RegExp(`${CLAUSE}(${ONE}) (crash|pass)${VERB_TAIL}`, 'gim'), to: '$1 $2es' },
+  { find: new RegExp(`${CLAUSE}(${ONE}) (need|want)(?= to \\w)`, 'gim'), to: '$1 $2s' },
+  { find: new RegExp(`${BOS}(why |how |when |where )?do (${ONE})${before(BASE_VERB)}`, 'gim'), to: '$1$2does $3' },
+  { find: new RegExp(`${BOS}(why |how |when |where )?does (${MANY}|i)${before(BASE_VERB)}`, 'gim'), to: '$1$2do $3' },
+  { find: new RegExp(`${CLAUSE}there is(?= (?:two|three|four|five|many|several|multiple|[2-9]|[1-9]\\d+) (?:${COUNT_NOUN})s\\b)`, 'gim'), to: 'there are' },
+  { find: new RegExp(`${CLAUSE}there are(?= (?:one|a|an|1) (?:${COUNT_NOUN})\\b)`, 'gim'), to: 'there is' },
+  // "Does it works?" and "Can you explains ...?" need the base form.
+  // Only match a question with an explicit subject, never "why do tests fail".
+  {
+    find: new RegExp(`\\b((?:does|did) ${ONE}|(?:can|could|would|will|should|do|did) (?:you|we|i|they|it|he|she)) (please )?(${BASE_VERB}|explain|fix|add|review|implement|write|create|check|delete|remove|improve|cause|break)(?:s|es)\\b`, 'gi'),
+    to: '$1 $2$3',
+  },
   // Not after "don't": in "why don't imports resolve" the word is a plural subject, not a verb.
   { find: new RegExp(`\\b(${SINGULAR_AUX}) (${BASE_VERB})(?:s|es)\\b(?![-'])`, 'gi'), to: '$1 $2', unlessEarlier: /\b(?:why|how)\b/i },
   { find: new RegExp(`\\b(${DO_AUX}) (${BASE_VERB})(?:ed|d)\\b(?![-'])`, 'gi'), to: '$1 $2' },
@@ -301,7 +365,7 @@ function fixArticles(prose: string, speller: Speller, fixes: Array<[string, stri
   });
 }
 
-/** How far back in a line a rule looks for an opening quote or an earlier "if". */
+/** How far back in a line a rule looks for an earlier "if". */
 const MAX_LOOK_BACK = 400;
 
 function keepCapital(typed: string, fixed: string): string {
@@ -336,23 +400,12 @@ export function fixGrammar(protectedText: string, speller: Speller): GrammarResu
         const start = offset + lead.length;
         const end = offset + whole.length;
         if (/[\w'/\\@#$_-]/.test(source[start - 1] ?? '') || /[\w'/\\@#$_-]/.test(source[end] ?? '')) return whole;
-        // Inside double quotes on this line: quoted text is reported, not written, by the author.
-        // Looking back is capped, so a very long line costs the same per match as a short one.
-        const lineStart = Math.max(source.lastIndexOf('\n', start - 1) + 1, start - MAX_LOOK_BACK);
-        let quotes = 0;
-        let curly = 0;
-        for (let i = lineStart; i < start; i++) {
-          const code = source.charCodeAt(i);
-          if (code === 34) quotes++;
-          else if (code === 0x201c) curly++;
-          else if (code === 0x201d && curly > 0) curly--;
-        }
-        if (quotes % 2 === 1 || curly > 0) return whole;
-        if (rule.unlessEarlier) {
+        if (rule.unlessEarlier || rule.needsEarlier) {
           // The clause so far: back to the last sentence mark, within the capped window.
-          const window = source.slice(lineStart, start);
-          const lastMark = Math.max(window.lastIndexOf('.'), window.lastIndexOf('!'), window.lastIndexOf('?'), window.lastIndexOf(';'));
-          if (rule.unlessEarlier.test(window.slice(lastMark + 1))) return whole;
+          const window = source.slice(Math.max(0, start - MAX_LOOK_BACK), start);
+          const lastMark = Math.max(window.lastIndexOf('.'), window.lastIndexOf('!'), window.lastIndexOf('?'), window.lastIndexOf(';'), window.lastIndexOf('\n'));
+          const clause = window.slice(lastMark + 1);
+          if (rule.unlessEarlier?.test(clause) || (rule.needsEarlier && !rule.needsEarlier.test(clause))) return whole;
         }
 
         const replaced = rule.to.replace(/\$(\d)/g, (_, n: string) => groups[Number(n) - 1] ?? '');

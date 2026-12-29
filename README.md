@@ -6,9 +6,9 @@
 
 **A prompt improver for AI coding agents, inside VS Code and Cursor.**
 
-Fix the typos, wrong words and missing structure in a rough prompt before you send it to
+Correct the English in your prompt and organize the steps before you send it to
 Claude Code, Codex, GitHub Copilot Chat, Cursor or Gemini CLI.<br>
-Works offline. No API key. No account. Nothing is sent anywhere.
+The built-in editor runs offline. It needs no account or API key.
 
 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=FarooqAzam.promptpolish) · [Try it in your browser](https://prompt-polish-vscode.netlify.app/#try-title) · [Website](https://prompt-polish-vscode.netlify.app) · [Install](#install) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Features](#features) · [Privacy](#how-your-text-is-protected) · [FAQ](#faq)
 
@@ -20,19 +20,19 @@ Works offline. No API key. No account. Nothing is sent anywhere.
 
 ## Why
 
-You type prompts fast. The agent reads `teh login buton dosnt work`, guesses, and builds the wrong thing.
+A small wording change can turn a request into a different task. PromptPolish highlights its edits so you can check the meaning before sending.
 
 PromptPolish sits between your first draft and the agent:
 
-- **It fixes the language.** Spelling, missing apostrophes, chat shorthand, capitals, punctuation, and common wrong words such as "your" for "you're".
+- **It corrects English.** Fix common spelling, agreement and punctuation errors, including “the tests is failing” and “how does it works”.
 - **It organizes the request.** Your sentences are grouped under goal, context, requirements, constraints and expected result.
-- **It never changes what you asked for.** Nothing is added. Code, file paths, URLs, identifiers and quoted error messages are kept character for character.
+- **It protects technical text.** Detected code, paths, URLs, identifiers and error messages stay intact. Check the changes for anything the rules missed.
 - **It tells you what is missing.** A checklist and tips point out a missing error message, a file path that does not exist, or a rule that contradicts another.
 - **You stay in control.** You read the result, edit it, and send it yourself. PromptPolish never submits anything.
 
 It is one open-source extension (MIT) for VS Code and Cursor. The default is a built-in engine that runs on your computer with fixed rules: no AI model, no key, no cost. If you want a model to reword the prompt, you can switch to your own Anthropic or OpenAI key, a local model, or the models built into your editor.
 
-> **Status: version 0.2.4.** On the VS Code Marketplace. Tested on VS Code 1.151.1 on Windows. Not yet run in Cursor, on macOS or on Linux. The built-in engine is fully tested; the optional LLM providers have not yet made a request to a real Anthropic or OpenAI account. See [Tested compatibility](#tested-compatibility).
+> **Status: version 0.3.0.** [Download the 0.3.0 VSIX from GitHub](https://github.com/FarooqAzamdogar/prompt-polish/releases/tag/v0.3.0). The Marketplace may show an earlier version. Tested in VS Code 1.151.1 on Windows. See [tested compatibility](#tested-compatibility) for other editors, operating systems and providers.
 
 ## How it works
 
@@ -42,8 +42,8 @@ It is one open-source extension (MIT) for VS Code and Cursor. The default is a b
 
 1. **You type** a rough prompt in the PromptPolish panel, or select it in any editor.
 2. **Technical text is locked.** Code blocks, inline code, paths, URLs, identifiers, flags, quoted errors and stack traces are swapped for placeholders, so no rule can touch them. Lines that look like code typed without backticks are set aside whole.
-3. **Words are fixed.** A spelling corrector and about 100 wrong-word patterns run on the rest.
-4. **Sentences are grouped** in Improve and Detailed mode. Whole sentences are moved under labels; they are not reworded.
+3. **The editor checks the prose.** It looks for misspellings, subject–verb disagreements and common errors in questions, articles and punctuation.
+4. **Improve and Detailed organize the request.** They group related sentences and can turn a chain of commands joined by “then” into numbered steps.
 5. **You review.** You see the result, a list of what changed, a word diff, and warnings if anything looks off. Then you choose Copy, Replace selection or Send to terminal.
 
 ## Before and after
@@ -60,7 +60,16 @@ PromptPolish (Fix only) returns:
 I received an error after running the migration, definitely a problem with the database.
 ```
 
-It is careful about what it leaves alone:
+For an explicit sequence such as `review the patch then add tests then run the build`, Improve produces the following list.
+
+```text
+Steps:
+1. Review the patch.
+2. Add tests.
+3. Run the build.
+```
+
+These examples show which parts of a prompt the engine leaves alone.
 
 | You type | You get | Why |
 |---|---|---|
@@ -82,15 +91,15 @@ code --install-extension FarooqAzam.promptpolish
 
 It is on the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=FarooqAzam.promptpolish).
 
-**Cursor, and anywhere the Marketplace is not available.** PromptPolish is not on Open VSX yet, the registry Cursor installs from. Use the `.vsix` file:
+**Install from a file in VS Code or Cursor.** Use the `.vsix` file for the latest GitHub release. Cursor requires this method because PromptPolish is not on Open VSX.
 
-1. Download `promptpolish-0.2.4.vsix` from the [latest release](https://github.com/FarooqAzamdogar/prompt-polish/releases/latest), or build it yourself (see [Package a .vsix](#package-a-vsix)).
+1. Download the `.vsix` file from the [latest release](https://github.com/FarooqAzamdogar/prompt-polish/releases/latest), or [build it from source](#package-a-vsix).
 2. Open the Command Palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS), run **Extensions: Install from VSIX...**, and choose the file.
 
-   From a terminal, the VS Code equivalent is:
+   To install version 0.3.0 from the terminal, run this command in the folder containing the file.
 
    ```bash
-   code --install-extension promptpolish-0.2.4.vsix
+   code --install-extension promptpolish-0.3.0.vsix
    ```
 
 It needs VS Code 1.100 or later, or an editor built on that version or later.
@@ -107,9 +116,9 @@ Or select a prompt in any editor and press `Ctrl+Alt+P` (`Cmd+Alt+P` on macOS). 
 
 | | What you get |
 |---|---|
-| **Fix** | Spelling, contractions, shorthand, capitals, punctuation, and about 100 wrong-word patterns. English only |
+| **Fix** | English spelling, articles, subject–verb agreement, question forms, contractions, capitalization and punctuation |
 | **Organize** | Three modes (Fix only, Improve, Detailed) and three layouts (plain labels, Markdown headings, XML tags) |
-| **Check** | A per-task checklist with a score, tips before you send, and a check that the file paths you name exist |
+| **Check** | A per-task checklist with a score, tips before you send, and a check for missing files |
 | **Start faster** | Templates for eight kinds of task, and standing instructions such as "make a plan first" |
 | **Add context** | One press adds the open file's path, its errors, the selected code, picked files, or the Git branch and changed files |
 | **Reuse** | Saved prompts with blanks, pins, backup and import; export a prompt as a command file for Claude Code, Copilot, Codex or Gemini CLI |
@@ -127,15 +136,16 @@ What it does:
 - **Leaves names alone.** A word built from known parts ("denylist", "rerank", "datetime"), a short unknown word ("tty", "sse"), a word with capitals inside it, and a word you typed the same unusual way twice are taken as meant.
 - **Fixes mechanics:** missing apostrophes ("dont", "musnt"), chat shorthand ("pls", "u"), capital letters, spacing around punctuation, a missing full stop or question mark, and plural endings ("crashs").
 - **Fixes common wrong words that are spelled correctly,** from about 100 fixed patterns: "your a" → "you're a", "its not" → "it's not", "their is" → "there is", "more then 5" → "more than 5", "should of worked" → "should have worked", "a error" → "an error". Each pattern fires only where the other reading is practically never meant, so "one to many", "its own state", "its not null constraint" and "an SQL query" are left alone.
-- **Groups your sentences** in Improve and Detailed mode under goal, context, requirements or steps, constraints and expected result. It moves whole sentences and does not reword them; the only words it drops are a joining word at the start of a list item ("and also add tests" becomes "Add tests"). Acceptance criteria are listed only if you stated what the result should be.
+- **Checks grammar in context.** “Why does the app crashes” becomes “Why does the app crash?” and “Tell me how can I fix it” becomes “Tell me how I can fix it.” A role such as “As an English editor” gets a comma before a direct instruction.
+- **Preserves the order of instructions.** Improve can number three or more explicit actions joined by “then”. Detailed can do the same for two. Conditions and alternatives such as “If it fails … Otherwise …” stay together. Fix only keeps your original structure.
 - **Leaves code alone.** Code, paths, URLs, identifiers and your protected terms are locked. Whole lines that look like code typed without backticks (a shell command, a few lines of source, YAML, SQL, a table) are returned exactly as typed, and the change list says how many.
 - **Leaves quoted text alone.** Words inside double quotes are what something else says, so they are not corrected.
 
 What it cannot do, because it does not understand the text:
 
 - Notice a wrong word outside its fixed patterns. "Your code is their" stays as typed.
-- Repair a sentence that does not make sense, or split a long sentence with no punctuation.
-- Ask about something ambiguous, or reword anything.
+- Infer the intended meaning of a run-on sentence or reliably split it without explicit cues.
+- Decide what an unclear pronoun means. Writing tips can suggest a clarification.
 - Correct languages other than English. Text in another language is detected and returned word for word. A prompt that mixes languages is also left alone.
 - Always tell a typo from a name. "handlr" becomes "handle", not "handler". Every correction is listed under **What changed**, so read that list.
 
@@ -176,8 +186,8 @@ Then choose one of:
 
 These run on your computer as you type. Nothing is sent.
 
-- **Tips before you send.** For example: the prompt says something is broken but not what happens; it refers to an earlier conversation the agent cannot see; a rule is shouted in capitals; a sentence is repeated; a blank such as `{{file}}` was never filled in; a code block is opened and never closed; two wishes contradict each other ("keep it short" and "in full detail"); it mostly says what not to do; or it hedges ("maybe", "if possible"). English prompts only, except the blank and code block tips.
-- **Prompt checklist.** PromptPolish guesses the kind of task from cue words (bug fix, new feature, refactor, tests, performance, migration, review, explanation) and lists what an agent usually needs for it, marking each item **Has** or **Missing**. **Add blanks for what is missing** puts a labelled line such as `Expected result:` into your prompt for each missing item. Lines you leave empty are dropped from the rewrite. The number is the share of the list that is present, not a grade, and the guess can be wrong.
+- **Writing tips.** The editor flags sentences of 35 words or more, unclear opening references such as “update them”, and wordy phrases such as “due to the fact that”. It also checks for missing details, conflicting instructions, repeated sentences, unfilled blanks and unclosed code blocks. Suggestions leave your draft unchanged.
+- **Prompt checklist.** PromptPolish guesses the kind of task from cue words (bug fix, new feature, refactor, tests, performance, migration, review, explanation) and lists what an agent usually needs for it, marking each item **Has** or **Missing**. **Add missing fields** puts a labelled line such as `Expected result:` into your prompt for each missing item. Lines you leave empty are dropped from the rewrite. The score gives more weight to important details. Use it as a reminder and skip irrelevant items.
 - **File path check.** When a project is open, PromptPolish looks up the relative paths you name, such as `src/componets/UserCard.tsx`. If one does not exist it says so, and suggests the real path when exactly one name in that folder is close: "Did you mean `src/components/UserCard.tsx`?" It never changes the path for you. Only paths you typed are looked up, and only whether they exist. Turn it off with `promptPolish.promptCheck.paths`.
 
 </details>
@@ -357,8 +367,8 @@ Your provider's own data retention and pricing policies apply to what you send t
 
 | What | Version | Result |
 |---|---|---|
-| Unit tests | | 1,440 pass, on Windows 11 |
-| VS Code, Windows 11 | 1.151.1 | 43 of 43 extension-host tests pass |
+| Unit tests | | 1,507 pass on Windows 11 |
+| VS Code, Windows 11 | 1.151.1 | 44 of 44 extension-host tests pass |
 | Built-in engine, 30-prompt corpus | | 30 of 30 accepted, 30 of 30 pass the automatic checks |
 | MCP server | official MCP client library 1.32.3 | Passes: connect, list tools, call both tools, errors |
 | VS Code Marketplace | 0.2.2, 0.2.3 | 0.2.2 installed by name into a clean profile on 24 December 2026; 0.2.3 downloaded from the Marketplace and its code found identical to the GitHub release |
@@ -379,9 +389,9 @@ Details and sources are in [docs/compatibility.md](docs/compatibility.md) and [d
 
 **Does it work without an API key?** Yes. The default built-in engine needs no key, no account and no network connection.
 
-**Is the built-in engine an AI model?** No. It is a spelling corrector and fixed rules. It fixes mechanics and groups sentences; it does not understand or reword your prompt.
+**How does the built-in editor work?** It uses a word list and English grammar rules to suggest corrections and organize requests. It cannot infer what you meant by an ambiguous phrase.
 
-**Will it change my code or file paths?** No. They are locked before any rule runs, and a result that altered one is rejected.
+**Will it change my code or file paths?** PromptPolish protects the technical text it recognizes. Use backticks around unusual names and review the result before sending.
 
 **Does it send my prompt anywhere?** Not with the default engine. If you choose an LLM provider, the prompt goes to that provider only.
 
@@ -431,7 +441,7 @@ npm install
 npm run package
 ```
 
-This writes `promptpolish-0.2.4.vsix` in the project folder. List what is inside it with `npx vsce ls`.
+This writes `promptpolish-0.3.0.vsix` in the project folder. List what is inside it with `npx vsce ls`.
 
 ## Project layout
 
