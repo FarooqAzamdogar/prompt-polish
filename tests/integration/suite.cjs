@@ -233,6 +233,28 @@ async function run() {
       assert.equal(state.edited, false);
     },
 
+    async 'keeps numbered steps and XML together during undo and restore'() {
+      api.setProvider(undefined);
+      const original = 'review src/app.ts for errors, then add tests and then run the build';
+      try {
+        for (const format of ['plain', 'markdown', 'xml']) {
+          await api.setFormat(format);
+          await api.improve(original, 'improve');
+          const { improved, diffGrouped } = api.panelState();
+          assert.equal(diffGrouped, true, format);
+          if (format === 'xml') assert.match(improved, /<steps>[\s\S]*<\/steps>/);
+          api.revertChange(1);
+          assert.equal(api.panelState().improved, improved, 'an out-of-range action does nothing');
+          api.revertChange(0);
+          assert.equal(api.panelState().improved, original);
+          api.restoreRewrite();
+          assert.equal(api.panelState().improved, improved);
+        }
+      } finally {
+        await api.setFormat('plain');
+      }
+    },
+
     async 'keeps a session history and reopens an entry without calling the provider'() {
       const provider = fakeProvider(fixSpelling);
       api.setProvider(provider);
@@ -327,7 +349,7 @@ async function run() {
       const settings = vscode.workspace.getConfiguration('promptPolish');
       assert.equal(settings.get('provider'), 'offline', 'the built-in engine is the default');
       await api.refreshSetup();
-      assert.equal(api.panelState().needsSetup, false, 'nothing to set up');
+      assert.equal(api.panelState().setupProvider, null, 'nothing to set up');
 
       await api.improve('fix teh login buton in `auth.ts`, dont touch the css', 'fix');
       let state = api.panelState();
@@ -577,12 +599,12 @@ async function run() {
       await settings.update('openai.model', 'test-local-model', vscode.ConfigurationTarget.Global);
       try {
         await api.refreshSetup();
-        assert.equal(api.panelState().needsSetup, true, 'OpenAI without a key needs setup');
+        assert.equal(api.panelState().setupProvider, 'openai', 'OpenAI without a key needs setup');
 
         // Nothing listens on this port, so the request fails on this machine without leaving it.
         await settings.update('openai.baseUrl', 'http://127.0.0.1:9/v1', vscode.ConfigurationTarget.Global);
         await api.refreshSetup();
-        assert.equal(api.panelState().needsSetup, false, 'a local address needs no key');
+        assert.equal(api.panelState().setupProvider, null, 'a local address needs no key');
 
         await api.improve('fix teh buton', 'fix');
         const state = api.panelState();
@@ -967,6 +989,44 @@ async function run() {
       fs.rmSync(require('node:path').dirname(backup.fsPath), { recursive: true, force: true });
     },
 
+    async 'imports a playground download once and keeps the original prompt and template blanks'() {
+      const fs = require('node:fs');
+      const paths = require('node:path');
+      const file = vscode.Uri.file(paths.join(__dirname, '..', 'fixtures', 'playground.json'));
+      const folder = fs.mkdtempSync(paths.join(require('node:os').tmpdir(), 'pp-import-'));
+      const other = vscode.Uri.file(paths.join(folder, 'other.json'));
+      const original = api.panelState().original;
+      assert.deepEqual(api.panelState().saved, []);
+      try {
+        assert.equal(await api.savePrompt('Keep this prompt.', 'Review typos'), 'saved');
+        assert.equal(await api.importLibrary(other), 'unreadable');
+        fs.writeFileSync(other.fsPath, Buffer.from([0xff, 0xfe]));
+        assert.equal(await api.importLibrary(other), 'unreadable');
+        const data = JSON.parse(fs.readFileSync(file.fsPath, 'utf8'));
+        fs.writeFileSync(other.fsPath, JSON.stringify({ ...data, version: 2 }));
+        assert.equal(await api.importLibrary(other), 'unsupportedVersion');
+        for (const field of ['name', 'text']) {
+          const entry = { ...data.prompts[0], [field]: 'password=' + 'synthetic789123' };
+          fs.writeFileSync(other.fsPath, JSON.stringify({ ...data, prompts: [entry] }));
+          assert.equal(await api.importLibrary(other), 'secret');
+        }
+        assert.equal(api.panelState().saved.length, 1);
+        assert.equal(await api.importLibrary(file), 'added 1, same 0, renamed 1, skipped 0');
+        assert.equal(await api.importLibrary(file), 'added 0, same 1, renamed 0, skipped 0');
+        assert.equal(api.panelState().original, original, 'importing leaves the current draft alone');
+        const saved = api.panelState().saved;
+        assert.deepEqual(saved.map((item) => item.name), ['Review typos', 'Review typos (imported)']);
+        await api.openSaved(saved[1].id, { file: 'src/app.ts' });
+        assert.equal(api.panelState().original, 'Review src/app.ts for typos and fix the errors.');
+        await api.openSaved(saved[0].id, {});
+        assert.equal(api.panelState().original, 'Keep this prompt.');
+      } finally {
+        for (const item of api.panelState().saved) await api.deleteSaved(item.id);
+        fs.rmSync(other.fsPath, { force: true });
+        fs.rmdirSync(folder);
+      }
+    },
+
     async 'writes a prompt as a command file only where told, and never over an existing file unasked'() {
       api.setProvider(undefined);
       const fs = require('node:fs');
@@ -1031,15 +1091,67 @@ async function run() {
       assert.equal(api.panelState().improved, once);
     },
 
-    async 'asks for a key when no provider is configured'() {
+    async 'keeps provider choice and the credential check under user control'() {
       api.setProvider(undefined);
-      await vscode.workspace.getConfiguration('promptPolish').update('provider', 'anthropic', vscode.ConfigurationTarget.Global);
+      const settings = vscode.workspace.getConfiguration('promptPolish');
+      for (const [name, value, expected] of [['provider', 'anthropic', 'offline'], ['secretCheck.enabled', false, true]]) {
+        const property = extension.packageJSON.contributes.configuration.properties['promptPolish.' + name];
+        assert.equal(property.scope, 'application');
+        try {
+          // VS Code may reject the write or ignore it at workspace scope.
+          await settings.update(name, value, vscode.ConfigurationTarget.Workspace).then(undefined, () => undefined);
+          assert.equal(vscode.workspace.getConfiguration('promptPolish').get(name), expected);
+        } finally {
+          if (vscode.workspace.getConfiguration('promptPolish').inspect(name).workspaceValue !== undefined) {
+            await settings.update(name, undefined, vscode.ConfigurationTarget.Workspace);
+          }
+        }
+      }
+    },
+
+    async 'rechecks consent when the destination changes and never sends a held draft'() {
+      const settings = vscode.workspace.getConfiguration('promptPolish');
+      const provider = fakeProvider(fixSpelling);
+      api.setProvider(provider);
+      const text = 'fix teh deploy with ' + 'ghp_' + 'A'.repeat(36);
+      await api.improve(text, 'fix');
+      assert.ok(api.panelState().secretWarning);
+      await api.secretDecision('send');
+      assert.equal(provider.calls.length, 1);
+      await api.improve(text + ' again', 'fix');
+      assert.ok(api.panelState().secretWarning);
+      try {
+        await settings.update('provider', 'openai', vscode.ConfigurationTarget.Global);
+        await waitFor(() => api.panelState().secretWarning === null, 'the previous consent prompt closes');
+        await api.secretDecision('send');
+        await api.improve(text, 'fix');
+        assert.ok(api.panelState().secretWarning, 'an earlier approval does not carry to the new provider');
+        assert.equal(provider.calls.length, 1);
+      } finally {
+        await api.secretDecision('cancel');
+        await settings.update('provider', undefined, vscode.ConfigurationTarget.Global);
+        api.setProvider(undefined);
+      }
+    },
+
+    async 'requests only the selected provider’s key and clears setup when switching offline'() {
+      api.setProvider(undefined);
+      const settings = vscode.workspace.getConfiguration('promptPolish');
+      try {
+        for (const [provider, label] of [['anthropic', 'Anthropic'], ['openai', 'OpenAI']]) {
+          await settings.update('provider', provider, vscode.ConfigurationTarget.Global);
+          await api.improve('fix teh buton', 'fix');
+          const state = api.panelState();
+          assert.ok(state.error && state.error.message.includes('No ' + label + ' API key'));
+          assert.deepEqual(state.error.actions, ['set' + label + 'Key']);
+          assert.equal(state.setupProvider, provider);
+        }
+      } finally {
+        await settings.update('provider', undefined, vscode.ConfigurationTarget.Global);
+      }
+      await waitFor(() => api.panelState().setupProvider === null && !api.panelState().error, 'offline mode clears key setup');
       await api.improve('fix teh buton', 'fix');
-      const state = api.panelState();
-      assert.ok(state.error && /No Anthropic API key/.test(state.error.message));
-      assert.deepEqual(state.error.actions, ['setAnthropicKey']);
-      assert.equal(state.needsSetup, true);
-      await vscode.workspace.getConfiguration('promptPolish').update('provider', undefined, vscode.ConfigurationTarget.Global);
+      assert.equal(api.panelState().verified, true);
     },
   };
 

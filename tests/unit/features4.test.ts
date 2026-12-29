@@ -19,7 +19,10 @@ import {
   LIBRARY_FILE_FORMAT,
   LIBRARY_LIMIT,
   MAX_LIBRARY_FILE_CHARS,
+  MAX_SAVED_CHARS,
+  MAX_SAVED_NAME,
   parseLibrary,
+  preparePromptFile,
   savedItems,
   serializeLibrary,
   togglePinned,
@@ -429,6 +432,85 @@ describe('saved prompts: pin, back up, import', () => {
     if (back.kind !== 'imported') return;
     expect(back).toMatchObject({ added: 3, same: 0, renamed: 0, skipped: 0 });
     expect(content(back.list)).toEqual(content(list));
+  });
+
+  it('reproduces the browser download used by the extension host', async () => {
+    const fixture = readFileSync(join(__dirname, '..', 'fixtures', 'playground.json'), 'utf8');
+    const text = await polish('review {{file}} for typos and fix teh errors', 'fix');
+    const file = preparePromptFile('Review typos', text, Date.parse('2026-12-29T12:00:00Z'));
+    expect(file.ok && JSON.parse(file.content)).toEqual(JSON.parse(fixture));
+  });
+
+  it('passes only a named result from the playground to the editor and keeps template blanks intact', () => {
+    const text = 'Review {{file}}.\nKeep “<input>” and مرحبا unchanged. 🧪';
+    const file = preparePromptFile('  Review\u202e  logs  ', text, 123);
+    expect(file.ok).toBe(true);
+    if (!file.ok) return;
+    const prompt = { name: 'Review logs', text, saved: 123 };
+    expect(JSON.parse(file.content)).toEqual({ format: 'promptpolish-library', version: 1, prompts: [prompt] });
+    expect(importLibrary([], file.content, () => 'local')).toEqual({
+      kind: 'imported', added: 1, same: 0, renamed: 0, skipped: 0, list: [{ ...prompt, id: 'local' }],
+    });
+  });
+
+  it('round trips the maximum size without cutting the prompt', () => {
+    const text = '🧪'.repeat(MAX_SAVED_CHARS / 2);
+    const name = 'A'.repeat(MAX_SAVED_NAME);
+    const file = preparePromptFile(name, text, 1);
+    expect(file.ok && importLibrary([], file.content)).toMatchObject({ added: 1, list: [{ name, text }] });
+    expect(preparePromptFile(name, text + 'a', 1)).toMatchObject({ ok: false });
+    expect(preparePromptFile(name + 'a', text, 1)).toMatchObject({ ok: false });
+  });
+
+  it('refuses blank prompts and names, including names made entirely of control characters', () => {
+    expect(preparePromptFile('\u202e \t', 'hello', 1)).toMatchObject({ ok: false });
+    expect(preparePromptFile('Review', '\n \t ', 1)).toMatchObject({ ok: false });
+  });
+
+  it('blocks possible credentials in either exported field without returning their value', () => {
+    const value = 'synthetic' + '789123';
+    const secret = `password=${value}`;
+    for (const [name, text] of [[secret, 'Review'], ['Review', secret], [`password=\u200b${value}`, 'Review']]) {
+      const file = preparePromptFile(name, text, 1);
+      expect(file).toMatchObject({ ok: false, message: expect.stringContaining('password') });
+      expect(JSON.stringify(file)).not.toContain(value);
+    }
+    expect(preparePromptFile('Review', 'password={{password}}', 1).ok).toBe(true);
+  });
+
+  it.each([undefined, null, '1', 0, 2])('requires version 1, refusing %s before importing any prompts', (version) => {
+    const file = JSON.stringify({ format: LIBRARY_FILE_FORMAT, version, prompts: [{ name: 'Valid', text: 'Review' }] });
+    expect(importLibrary([], file, () => { throw new Error('unexpected write'); })).toEqual({ kind: 'unsupportedVersion' });
+  });
+
+  it('recognizes a previously renamed copy even in a full library or after a lower suffix is deleted', () => {
+    const list = togglePinned(make(LIBRARY_LIMIT - 2), 'id0');
+    const file = serializeLibrary([
+      { id: 'a', name: 'Prompt 0', text: 'other', saved: 1 },
+      { id: 'b', name: 'PROMPT 0', text: 'new', saved: 2 },
+      { id: 'c', name: 'Prompt 0', text: 'new', saved: 3 },
+    ]);
+    const first = importLibrary(list, file);
+    expect(first).toMatchObject({ kind: 'imported', added: 2, same: 1, renamed: 2, skipped: 0 });
+    if (first.kind !== 'imported') return;
+    expect(first.list.slice(0, list.length)).toEqual(list);
+    expect(first.list.at(-1)?.name).toBe('PROMPT 0 (imported 2)');
+    expect(importLibrary(first.list, file)).toMatchObject({ added: 0, same: 3, renamed: 0, skipped: 0, list: first.list });
+    const gap = first.list.filter((item) => item.name !== 'Prompt 0 (imported)');
+    const again = preparePromptFile('Prompt 0', 'new', 4);
+    expect(again.ok && importLibrary(gap, again.content)).toMatchObject({ added: 0, same: 1, list: gap });
+  });
+
+  it('keeps distinct names for identical text and bounds a renamed long name', () => {
+    const name = 'A'.repeat(65) + '🧪' + 'A'.repeat(MAX_SAVED_NAME - 67);
+    const original = [{ id: 'a', name, text: 'first', saved: 0 }];
+    const file = serializeLibrary([{ id: 'b', name, text: 'next', saved: 0 }, { id: 'c', name: 'Another name', text: 'next', saved: 0 }]);
+    const imported = importLibrary(original, file);
+    expect(imported).toMatchObject({ added: 2, renamed: 1, same: 0 });
+    if (imported.kind !== 'imported') return;
+    expect(imported.list[1].name.length).toBeLessThanOrEqual(MAX_SAVED_NAME);
+    expect(imported.list[1].name).toBe('A'.repeat(65) + ' (imported)');
+    expect(importLibrary(imported.list, file)).toMatchObject({ added: 0, same: 2 });
   });
 
   it('importing changes nothing that is already saved', () => {

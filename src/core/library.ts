@@ -1,8 +1,9 @@
 /**
  * Prompts the user chose to keep. Unlike the session history, these are
  * written to the editor's own storage for this extension, and only when the
- * user chooses Save. Nothing is saved on its own.
+ * user chooses Save or imports a file.
  */
+import { findSecrets } from './secrets';
 
 export interface SavedPrompt {
   id: string;
@@ -120,23 +121,58 @@ export function togglePinned(list: readonly SavedPrompt[], id: string): SavedPro
 }
 
 export const LIBRARY_FILE_FORMAT = 'promptpolish-library';
-/** A backup file larger than this is refused unread. */
+const LIBRARY_FILE_VERSION = 1;
+/** Maximum decoded file length. The host also limits bytes before reading. */
 export const MAX_LIBRARY_FILE_CHARS = 2_000_000;
 
 /** The saved prompts as the text of a backup file. Ids are left out: they mean nothing on another computer. */
 export function serializeLibrary(list: readonly SavedPrompt[]): string {
   const prompts = list.map(({ name, text, saved, pinned }) => ({ name, text, saved, ...(pinned ? { pinned: true } : {}) }));
-  return `${JSON.stringify({ format: LIBRARY_FILE_FORMAT, version: 1, prompts }, null, 2)}\n`;
+  return `${JSON.stringify({ format: LIBRARY_FILE_FORMAT, version: LIBRARY_FILE_VERSION, prompts }, null, 2)}\n`;
+}
+
+export function hasSavedSecret({ name, text }: SavedPrompt): boolean {
+  return findSecrets(name).length > 0 || findSecrets(text).length > 0;
+}
+
+/** A one-prompt file for the playground. Validate the same fields the editor will keep. */
+export function preparePromptFile(name: string, text: string, saved: number): { ok: true; content: string } | { ok: false; message: string } {
+  if (name.length > MAX_SAVED_NAME) return { ok: false, message: `Use a name of up to ${MAX_SAVED_NAME} characters.` };
+  const result = addSaved([], name, text, saved, makeSavedId());
+  if (result.kind !== 'saved') return { ok: false, message: SAVE_MESSAGES[result.kind] };
+  if (result.list.some(hasSavedSecret)) {
+    return { ok: false, message: 'Remove the possible password, key or token from the name or prompt before downloading.' };
+  }
+  return { ok: true, content: serializeLibrary(result.list) };
 }
 
 export type ImportResult =
   | { kind: 'imported'; list: SavedPrompt[]; added: number; same: number; renamed: number; skipped: number }
-  | { kind: 'notALibrary' | 'tooLarge' };
+  | { kind: 'notALibrary' | 'unsupportedVersion' | 'tooLarge' };
 
 export const IMPORT_MESSAGES: Record<Exclude<ImportResult['kind'], 'imported'>, string> = {
   notALibrary: 'That file is not a PromptPolish saved-prompts file. Nothing was imported.',
+  unsupportedVersion: `Only version ${LIBRARY_FILE_VERSION} of the PromptPolish file format is supported. Nothing was imported.`,
   tooLarge: 'That file is too large to be a PromptPolish saved-prompts file. Nothing was imported.',
 };
+
+/** Return null for an existing copy, even if a lower-numbered copy has since been deleted. */
+function importName(names: ReadonlyMap<string, string>, name: string, text: string): string | null {
+  const existing = names.get(name.toLowerCase());
+  if (existing === undefined) return name;
+  if (existing === text) return null;
+
+  const suffixLength = ` (imported ${LIBRARY_LIMIT})`.length;
+  const base = name.slice(0, MAX_SAVED_NAME - suffixLength).replace(/[\ud800-\udbff]$/, '').trim();
+  let free: string | null = null;
+  for (let n = 1; n <= LIBRARY_LIMIT; n++) {
+    const candidate = n === 1 ? `${base} (imported)` : `${base} (imported ${n})`;
+    const other = names.get(candidate.toLowerCase());
+    if (other === text) return null;
+    if (other === undefined) free ??= candidate;
+  }
+  return free;
+}
 
 /**
  * Adds the prompts of a backup file to the list. Nothing already saved is
@@ -156,8 +192,10 @@ export function importLibrary(list: readonly SavedPrompt[], fileText: string, ma
   if (!parsed || typeof parsed !== 'object') return { kind: 'notALibrary' };
   const file = parsed as Record<string, unknown>;
   if (file.format !== LIBRARY_FILE_FORMAT || !Array.isArray(file.prompts)) return { kind: 'notALibrary' };
+  if (file.version !== LIBRARY_FILE_VERSION) return { kind: 'unsupportedVersion' };
 
   const out = [...list];
+  const names = new Map(out.map((entry) => [entry.name.toLowerCase(), entry.text]));
   let added = 0;
   let same = 0;
   let renamed = 0;
@@ -166,26 +204,19 @@ export function importLibrary(list: readonly SavedPrompt[], fileText: string, ma
   for (const raw of Array.from(file.prompts as unknown[])) {
     const entry = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
     const text = entry.text;
-    let name = cleanName(entry.name);
-    if (typeof text !== 'string' || !text.trim() || text.length > MAX_SAVED_CHARS || !name) {
+    const originalName = cleanName(entry.name);
+    if (typeof text !== 'string' || text.length > MAX_SAVED_CHARS || !text.trim() || !originalName) {
       skipped++;
       continue;
     }
-    const existing = out.find((saved) => saved.name.toLowerCase() === name.toLowerCase());
-    if (existing?.text === text) {
+    const name = importName(names, originalName, text);
+    if (name === null) {
       same++;
       continue;
     }
     if (out.length >= LIBRARY_LIMIT) {
       skipped++;
       continue;
-    }
-    if (existing) {
-      const base = name.slice(0, MAX_SAVED_NAME - 14).trim();
-      let candidate = `${base} (imported)`;
-      for (let n = 2; out.some((saved) => saved.name.toLowerCase() === candidate.toLowerCase()); n++) candidate = `${base} (imported ${n})`;
-      name = candidate;
-      renamed++;
     }
     let id = makeId();
     for (let attempt = 0; attempt < 20 && (taken.has(id) || !ID.test(id)); attempt++) id = makeSavedId();
@@ -194,6 +225,8 @@ export function importLibrary(list: readonly SavedPrompt[], fileText: string, ma
       continue;
     }
     taken.add(id);
+    names.set(name.toLowerCase(), text);
+    if (name !== originalName) renamed++;
     out.push({
       id,
       name,

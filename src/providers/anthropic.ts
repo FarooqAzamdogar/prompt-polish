@@ -25,7 +25,13 @@ export class AnthropicProvider implements Provider {
     this.effort = options.effort ?? 'low';
     this.label = `Anthropic · ${options.model}`;
     // The SDK retries connection errors, 429 and 5xx up to maxRetries times and honors Retry-After.
-    this.client = options.client ?? new Anthropic({ apiKey: options.apiKey, maxRetries: 2, timeout: 90_000 });
+    this.client = options.client ?? new Anthropic({
+      apiKey: options.apiKey,
+      baseURL: 'https://api.anthropic.com',
+      fetchOptions: { redirect: 'error' },
+      maxRetries: 2,
+      timeout: 90_000,
+    });
   }
 
   async rewrite(request: ProviderRequest): Promise<ProviderResponse> {
@@ -146,11 +152,11 @@ export function mapAnthropicError(err: unknown, model: string): unknown {
     if (err.status === 400) {
       return new PolishError(
         'provider',
-        `Anthropic rejected the request: ${err.message}. If you use an older model, set promptPolish.anthropic.effort to "default".`,
+        'Anthropic rejected the request. If you use an older model, set promptPolish.anthropic.effort to "default".',
         ['openSettings'],
       );
     }
-    return new PolishError('provider', `Anthropic returned an error: ${err.message}`, ['retry']);
+    return new PolishError('provider', 'Anthropic could not complete the request. Check your model settings.', ['retry', 'openSettings']);
   }
   return err;
 }

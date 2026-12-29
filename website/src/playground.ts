@@ -1,13 +1,13 @@
 // "Try it here": a box on the home page where a visitor types a rough prompt
 // and the extension's built-in engine improves it, in this browser.
 //
-// What this file must never do: send the text anywhere, or keep it. It makes
-// no request with the text in it, writes nothing to storage, puts nothing in
-// the address bar and logs nothing. The only things fetched are two scripts
-// from this site, assets/engine.js and assets/words.js, asked for by name the
-// first time the box is used.
-import { canShowDiff, renderDiff } from './diff';
+// Copy and Save for VS Code are explicit user actions. Never include text in
+// requests, browser storage, the address bar or logs. On first use the editor
+// requests only assets/engine.js and assets/words.js from this site.
+import { canShowDiff } from './diff';
+import { initPromptDownload } from './download';
 import { restartAnimation } from './motion';
+import { initReview } from './review';
 import type { PlaygroundEngine, TryFormat, TryMode } from './types';
 
 const ENGINE_SCRIPT = 'assets/engine.js';
@@ -62,6 +62,7 @@ interface Parts {
   output: HTMLElement;
   copy: HTMLButtonElement;
   clear: HTMLButtonElement;
+  restore: HTMLButtonElement;
   diff: HTMLButtonElement;
   badge: HTMLElement;
   changesBox: HTMLElement;
@@ -92,6 +93,7 @@ function findParts(root: HTMLElement): Parts | null {
     output: one('#try-output'),
     copy: one<HTMLButtonElement>('#try-copy'),
     clear: one<HTMLButtonElement>('#try-clear'),
+    restore: one<HTMLButtonElement>('#try-restore-draft'),
     diff: one<HTMLButtonElement>('#try-diff'),
     badge: one('#try-badge'),
     changesBox: one('#try-changes-box'),
@@ -109,10 +111,12 @@ export function initPlayground(): void {
   const parts = findParts(root);
   if (!parts) return;
   const { fallback, form, input, mode, format, run, status, briefBox, task, score, items, tipsBox, tips, output, copy, badge, changesBox, changes, warningsBox, warnings, samples } = parts;
-  const { clear, diff, edit, original } = parts;
+  const { clear, diff, edit, original, restore } = parts;
+  let savedDraft: { text: string; mode: string; format: string; start: number; end: number } | undefined;
 
-  /** The improved prompt now showing, for Copy. Held in memory only. */
+  /** Both actions use the polished text, including while the diff is showing. */
   let result = '';
+  const refreshDownload = initPromptDownload(root, () => result);
   let engineLoad: Promise<PlaygroundEngine> | null = null;
   let wordsLoad: Promise<PlaygroundEngine> | null = null;
   let typingTimer = 0;
@@ -126,24 +130,35 @@ export function initPlayground(): void {
     status.classList.toggle('is-error', isError);
   };
 
+  const choices = initReview(original, output, (text, kept, grouped) => {
+    revision++;
+    result = text;
+    refreshDownload();
+    say('');
+    changesBox.hidden = kept > 0 || !changes.childElementCount;
+    badge.textContent = !kept ? 'All edits applied' : grouped ? 'Using your draft' : `${kept} word${kept === 1 ? '' : 's'} restored`;
+  });
+
   const compare = (show: boolean): void => {
-    diff.setAttribute('aria-pressed', String(show));
+    diff.setAttribute('aria-expanded', String(show));
+    diff.textContent = show ? 'Close review' : 'Review edits';
     input.hidden = show;
     original.hidden = edit.hidden = !show;
     output.classList.toggle('is-diff', show);
     if (show) {
-      renderDiff(original, output, input.value, result);
+      choices.show(input.value, result);
       restartAnimation(original, 'is-swapping');
     } else {
+      choices.hide();
       original.replaceChildren();
       output.textContent = result || emptyOutput;
     }
   };
 
-  // Never let Copy offer a previous example or an out-of-date rewrite.
+  // Clear both actions on a previous example or an out-of-date rewrite.
   const invalidate = (): void => {
     revision++;
-    clear.disabled = !input.value;
+    clear.disabled = !input.value && !savedDraft;
     for (const sample of samples) {
       sample.setAttribute('aria-pressed', String(input.value === sample.dataset.text));
     }
@@ -151,6 +166,8 @@ export function initPlayground(): void {
     copy.disabled = true;
     diff.hidden = true;
     result = '';
+    choices.clear();
+    refreshDownload();
     compare(false);
     output.classList.add('is-empty');
     output.classList.remove('is-swapping');
@@ -228,6 +245,7 @@ export function initPlayground(): void {
       say('Type a prompt or choose a sample first.', true);
       return;
     }
+    const returnFocus = document.activeElement === run;
     running = true;
     run.disabled = true;
     const text = input.value;
@@ -245,12 +263,15 @@ export function initPlayground(): void {
         say(outcome.message, true);
         return;
       }
+      revision++;
       result = outcome.improved;
+      choices.clear();
+      refreshDownload();
       compare(false);
       output.classList.remove('is-empty');
       restartAnimation(output, 'is-swapping');
       diff.hidden = text === result || !canShowDiff(text, result);
-      badge.textContent = text === result ? 'No edits found' : 'Ready to review';
+      badge.textContent = text === result ? 'No edits found' : diff.hidden ? 'Ready to copy' : 'Ready to review';
       fillList(changes, outcome.changes);
       changesBox.hidden = outcome.changes.length === 0;
       fillList(warnings, outcome.warnings);
@@ -264,6 +285,7 @@ export function initPlayground(): void {
     } finally {
       running = false;
       run.disabled = false;
+      if (returnFocus && document.activeElement === document.body) run.focus({ preventScroll: true });
     }
   };
 
@@ -286,6 +308,8 @@ export function initPlayground(): void {
   run.addEventListener('click', () => void improve());
 
   clear.addEventListener('click', () => {
+    savedDraft = undefined;
+    restore.hidden = true;
     input.value = '';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.focus();
@@ -293,7 +317,7 @@ export function initPlayground(): void {
 
   diff.addEventListener('click', () => {
     if (!result || diff.hidden) return;
-    compare(diff.getAttribute('aria-pressed') !== 'true');
+    compare(diff.getAttribute('aria-expanded') !== 'true');
     restartAnimation(output, 'is-swapping');
   });
 
@@ -304,12 +328,31 @@ export function initPlayground(): void {
 
   for (const sample of samples) {
     sample.addEventListener('click', () => {
+      const isSample = samples.some((entry) => entry.dataset.text === input.value);
+      if (!savedDraft && input.value && !isSample) {
+        savedDraft = { text: input.value, mode: mode.value, format: format.value, start: input.selectionStart, end: input.selectionEnd };
+        restore.hidden = false;
+      }
       input.value = sample.dataset.text ?? '';
       if (isMode(sample.dataset.mode)) mode.value = sample.dataset.mode;
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.focus();
     });
   }
+
+  restore.addEventListener('click', () => {
+    if (!savedDraft) return;
+    const { text, mode: savedMode, format: savedFormat, start, end } = savedDraft;
+    savedDraft = undefined;
+    restore.hidden = true;
+    input.value = text;
+    mode.value = savedMode;
+    format.value = savedFormat;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.setSelectionRange(start, end);
+    input.focus();
+    say('Draft restored.');
+  });
 
   copy.addEventListener('click', () => {
     if (!result) return;
@@ -318,13 +361,17 @@ export function initPlayground(): void {
       if (copiedRevision === revision) say('Select the result and copy it manually.', true);
     };
     // The clipboard is only offered on pages served securely.
-    if (!('clipboard' in navigator)) {
+    if (!navigator.clipboard?.writeText) {
       refused();
       return;
     }
-    navigator.clipboard.writeText(result).then(() => {
-      if (copiedRevision === revision) say('Copied.');
-    }, refused);
+    try {
+      navigator.clipboard.writeText(result).then(() => {
+        if (copiedRevision === revision) say('Copied.');
+      }, refused);
+    } catch {
+      refused();
+    }
   });
 
   invalidate();

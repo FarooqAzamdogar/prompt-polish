@@ -1,0 +1,11 @@
+{
+  "format": "promptpolish-library",
+  "version": 1,
+  "prompts": [
+    {
+      "name": "Review typos",
+      "text": "Review {{file}} for typos and fix the errors.",
+      "saved": 1798545600000
+    }
+  ]
+}

@@ -23,6 +23,7 @@ export interface PanelState {
   changes: string[];
   warnings: string[];
   diff: DiffSegment[] | null;
+  diffGrouped: boolean;
   diffSummary: string;
   providerLabel: string;
   /** Token counts and estimated cost of the last rewrite, ready to display. Empty when unknown. */
@@ -30,8 +31,8 @@ export interface PanelState {
   /** Recent rewrites of this session, newest first. Kept in memory only. */
   history: HistoryItem[];
   error: { message: string; actions: ErrorAction[] } | null;
-  /** No provider is usable yet: show the setup card. */
-  needsSetup: boolean;
+  /** Only the selected provider can request a key. No key values reach the panel. */
+  setupProvider: 'anthropic' | 'openai' | 'storage' | null;
   /** The prompt came from an editor selection that Replace selection can write back to. */
   canReplace: boolean;
   /**

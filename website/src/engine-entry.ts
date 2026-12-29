@@ -7,6 +7,7 @@
 // when a visitor first uses the box.
 import { reviewPrompt } from '../../src/core/brief';
 import { PolishError } from '../../src/core/errors';
+import { preparePromptFile } from '../../src/core/library';
 import { checkPrompt } from '../../src/core/promptCheck';
 import { rewritePrompt } from '../../src/core/rewrite';
 import { OfflineProvider, parseWordList } from '../../src/providers/offline';
@@ -16,6 +17,7 @@ import type { PlaygroundEngine } from './types';
 let provider: OfflineProvider | null = null;
 
 const engine: PlaygroundEngine = {
+  preparePromptFile,
   review(text) {
     const brief = reviewPrompt(text);
     return brief ? { taskLabel: brief.taskLabel, score: brief.score, items: brief.items } : null;

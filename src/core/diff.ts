@@ -3,7 +3,7 @@ import type { DiffSegment } from './types';
 /** Above this many cell comparisons the diff is skipped instead of freezing the editor. */
 const MAX_CELLS = 4_000_000;
 
-function tokenize(text: string): string[] {
+export function splitWords(text: string): string[] {
   return text.match(/\s+|[^\s]+/g) ?? [];
 }
 
@@ -12,8 +12,8 @@ function tokenize(text: string): string[] {
  * are too large to compare cheaply.
  */
 export function diffWords(before: string, after: string): DiffSegment[] | null {
-  const a = tokenize(before);
-  const b = tokenize(after);
+  const a = splitWords(before);
+  const b = splitWords(after);
   if (a.length * b.length > MAX_CELLS) {
     return null;
   }
@@ -65,46 +65,72 @@ export function diffStats(segments: DiffSegment[]): { removed: number; added: nu
   return { removed, added };
 }
 
+export interface WordEdit {
+  original: string;
+  suggestion: string;
+}
+
+// Keep numbers, identifiers, paths and markup out of independently selectable pairs.
+function plainWord(text: string): string | undefined {
+  if (text.length > 80) return undefined;
+  const match = /^(\p{L}[\p{L}\p{M}’'-]*)[.,!?;:]*$/u.exec(text);
+  return match?.[1].normalize().toLowerCase();
+}
+
 /**
- * A change is one run of removed and added text between two unchanged
- * stretches. Returns the index of the change each segment belongs to, or -1
- * for unchanged text, so a view can label them.
+ * Only split one-for-one word replacements. A shared space can otherwise
+ * separate an insertion from its deletion, duplicating steps or breaking
+ * paired markup on undo. Null means keep the rewrite together.
  */
-export function changeIndexes(segments: readonly DiffSegment[]): number[] {
-  const indexes: number[] = [];
-  let change = -1;
-  let inChange = false;
-  for (const segment of segments) {
-    if (segment.kind === 'same') {
-      inChange = false;
-      indexes.push(-1);
-    } else {
-      if (!inChange) change++;
-      inChange = true;
-      indexes.push(change);
+export function wordEdits(segments: readonly DiffSegment[]): WordEdit[] | null {
+  const edits: WordEdit[] = [];
+  const removed = new Set<string>();
+  const inserted = new Set<string>();
+  for (let i = 0; i < segments.length; i++) {
+    const before = segments[i];
+    if (before.kind === 'same') continue;
+    const after = segments[++i];
+    if (before.kind !== 'del' || after?.kind !== 'add') return null;
+    const original = plainWord(before.text);
+    const suggestion = plainWord(after.text);
+    if (!original || !suggestion) return null;
+    // A word that moved between changes must not be restored in two places.
+    if (original !== suggestion) {
+      if (inserted.has(original) || removed.has(suggestion)) return null;
+      removed.add(original);
+      inserted.add(suggestion);
     }
+    edits.push({ original: before.text, suggestion: after.text });
   }
-  return indexes;
+  return edits;
+}
+
+/** Stable indexes for selectable changes. Unchanged text has no index. */
+export function changeIndexes(segments: readonly DiffSegment[]): number[] {
+  if (!wordEdits(segments)) return segments.map((segment) => segment.kind === 'same' ? -1 : 0);
+  let change = -1;
+  return segments.map((segment) => {
+    if (segment.kind === 'del') change++;
+    return segment.kind === 'same' ? -1 : change;
+  });
 }
 
 export function countChanges(segments: readonly DiffSegment[]): number {
-  return Math.max(-1, ...changeIndexes(segments)) + 1;
+  return wordEdits(segments)?.length ?? 1;
 }
 
-/**
- * The rewritten text with one change undone: that change's removed text is
- * put back and its added text left out. Every other change is kept. Returns
- * undefined when there is no change with that index.
- */
-export function revertChange(segments: readonly DiffSegment[], index: number): string | undefined {
+/** Rebuild from the initial comparison so choices never drift as other words change. */
+export function reviewedText(segments: readonly DiffSegment[], originals: ReadonlySet<number>): string {
   const indexes = changeIndexes(segments);
-  if (!Number.isInteger(index) || index < 0 || !indexes.includes(index)) return undefined;
   let text = '';
   segments.forEach((segment, i) => {
-    const reverted = indexes[i] === index;
-    if (segment.kind === 'same') text += segment.text;
-    else if (segment.kind === 'del' && reverted) text += segment.text;
-    else if (segment.kind === 'add' && !reverted) text += segment.text;
+    const original = originals.has(indexes[i]);
+    if (segment.kind === 'same' || segment.kind === (original ? 'del' : 'add')) text += segment.text;
   });
   return text;
+}
+
+export function revertChange(segments: readonly DiffSegment[], index: number): string | undefined {
+  if (!Number.isInteger(index) || index < 0 || index >= countChanges(segments)) return undefined;
+  return reviewedText(segments, new Set([index]));
 }

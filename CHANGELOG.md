@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 (30 December 2026)
+
+- Keep saved OpenAI keys out of local model requests. Earlier versions could send a saved key to a loopback server. Rotate the key with the provider if that server may have exposed it.
+- Choose the provider and the sidebar credential check in user settings. A workspace can no longer change them. Cloud requests use the configured destination, require HTTPS and reject redirects.
+- Show the correct provider’s setup button, explain denied editor access, confirm key removal and report storage failures. Built-in editing works even when secret storage is locked.
+- Clear prior consent to send a sensitive draft when the provider, endpoint or relevant key changes. Provider errors omit raw response details.
+- Review individual word replacements in the playground. Choose **Original** or **Suggestion** and copy or save the version you prefer. **Restore draft** recovers your text, selection, mode and format after trying samples.
+- Undo linked changes together in the sidebar and playground. A partial undo could duplicate instructions or leave an unclosed XML tag.
+- Check VS Code chat requests and replies for likely credentials, including when the built-in editor runs. Stop on cancelled or oversized requests and keep raw provider errors out of chat.
+- Download a named playground result with **Save for VS Code** and import it into **Saved prompts**. The browser checks for likely credentials before creating the plain-text file.
+- Reimporting a prompt after a name conflict now recognizes the renamed copy. The extension rejects unsupported file versions and invalid UTF-8, and asks before importing possible credentials.
+
 ## 0.3.0 (29 December 2026)
 
 - Correct common subject–verb disagreements, question forms and missing commas after introductory roles. Use nearby software terms to distinguish “implement” from “implant”.

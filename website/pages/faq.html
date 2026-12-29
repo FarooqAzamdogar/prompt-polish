@@ -1,4 +1,4 @@
-<!--meta {"title":"Frequently asked questions | PromptPolish","description":"Find answers about pricing, installation, offline editing, code protection, optional models and supported editors.","structuredData":"faq"} -->
+<!--meta {"title":"Frequently asked questions | PromptPolish","description":"Find answers about accounts, API keys, installation, offline editing, code protection and supported editors.","structuredData":"faq"} -->
 <section>
   <div class="wrap prose faq">
     <p class="eyebrow">FAQ</p>
@@ -9,11 +9,19 @@
     </details>
     <details>
       <summary>Can I try it before installing?</summary>
-      <p>Yes. Paste a draft into the <a href="index.html#try-title">playground</a>. Your text stays in that browser tab.</p>
+      <p>Yes. The <a href="index.html#try-title">playground</a> edits your draft in the browser. Copy the result or <a href="get-started.html#import-prompt">save it for VS Code</a>.</p>
     </details>
     <details>
       <summary>Does it work offline?</summary>
       <p>Yes. The extension checks English spelling and grammar and organizes your instructions on your computer. You can use it without an account or an API key.</p>
+    </details>
+    <details>
+      <summary>Do I need to sign in or create an account?</summary>
+      <p>No. You can start editing immediately. If you choose an optional model, its provider or your editor handles sign-in and password resets. The playground never asks for credentials.</p>
+    </details>
+    <details>
+      <summary>How do I disconnect a model or replace a lost key?</summary>
+      <p>Choose <strong>Built-in (no AI)</strong> to stop remote rewrites. The <a href="get-started.html#access-title">account and key guide</a> explains how to remove a key, replace it or sign out of your editor.</p>
     </details>
     <details>
       <summary>How do I install it?</summary>
@@ -25,7 +33,7 @@
     </details>
     <details>
       <summary>What have you tested?</summary>
-      <p>On Windows 11 with VS Code 1.151.1, 1,507 unit tests and 44 integration tests passed. We tested Anthropic and OpenAI with simulated replies. Tests on macOS, Linux and Cursor are still pending.</p>
+      <p>We tested the extension in VS Code 1.151.1 on Windows 11 and the playground in Chrome and Firefox. We used simulated replies for Anthropic and OpenAI. Tests on macOS, Linux and Cursor are still pending.</p>
     </details>
     <details>
       <summary>Which model does it use?</summary>
@@ -41,15 +49,15 @@
     </details>
     <details>
       <summary>Can a rewrite change my meaning?</summary>
-      <p>Yes. Spelling rules can misread names, and models can add details. Review the edits, especially numbers and words like “never”.</p>
+      <p>Yes. Spelling rules can misread names, and models can add details. In the <a href="index.html#try-title">playground</a>, choose <strong>Review edits</strong> to keep your original wording. Check numbers and words like “never”.</p>
     </details>
     <details>
       <summary>Does it send my prompt to a coding agent?</summary>
-      <p>You decide when to send it. You can copy the result, replace a selection or put a prompt in a terminal. PromptPolish never presses Enter.</p>
+      <p>The playground and sidebar leave that choice to you. If you use the VS Code chat tool, it returns the result to the chat that requested it.</p>
     </details>
     <details>
       <summary>Where is the chat command?</summary>
-      <p>Use <code>#polishPrompt</code> in VS Code chat. This tool replaces the earlier plan for <code>@polish</code>.</p>
+      <p>Use <code>#polishPrompt</code> in VS Code chat. Keep sensitive drafts in the sidebar with the built-in editor. <a href="privacy.html#chat-title">See what goes to chat</a>.</p>
     </details>
     <details>
       <summary>Can I add a provider?</summary>

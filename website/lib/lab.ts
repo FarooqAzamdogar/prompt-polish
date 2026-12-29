@@ -4,7 +4,7 @@
 import { parseOutput } from './align';
 import type { GrammarCase, LabData, Role, SpellCase, Verdict } from './engine';
 import { escapeHtml } from './render';
-import { diffWords, splitWords } from '../src/diff';
+import { diffWords, splitWords } from '../../src/core/diff';
 
 export type StageName = 'lock' | 'spelling' | 'rules' | 'sort';
 
@@ -204,8 +204,11 @@ function spellingMock(data: LabData): string {
 // Stage 3: wrong words.
 
 function changedWords(item: GrammarCase): string {
-  return diffWords(splitWords(item.typed), splitWords(item.result))
-    .map((part) => (part.kind === 'same' ? escapeHtml(part.text) : `<${part.kind}>${escapeHtml(part.text)}</${part.kind}>`))
+  return (diffWords(item.typed, item.result) ?? [])
+    .map((part) => {
+      const tag = part.kind === 'add' ? 'ins' : 'del';
+      return part.kind === 'same' ? escapeHtml(part.text) : `<${tag}>${escapeHtml(part.text)}</${tag}>`;
+    })
     .join('');
 }
 
@@ -230,9 +233,9 @@ function ruleCase(item: GrammarCase, watch: readonly string[]): string {
 function rulesMock(data: LabData): string {
   const pairs = data.grammar
     .map(({ fires, lookAlike }) => {
-      const removed = diffWords(splitWords(fires.typed), splitWords(fires.result))
+      const removed = (diffWords(fires.typed, fires.result) ?? [])
         .filter((part) => part.kind === 'del')
-        .map((part) => part.text);
+        .flatMap((part) => splitWords(part.text));
       return `<div class="rule-pair">
             ${ruleCase(fires, [])}
             ${ruleCase(lookAlike, removed)}

@@ -30,21 +30,44 @@
     </ol>
     <p><a href="modes.html">Compare the three editing modes</a> or <a href="index.html#try-title">try a draft in your browser</a>.</p>
     <h2>More options</h2>
+    <details id="review-edits">
+      <summary>Keep a word the editor changed</summary>
+      <p>Try the <strong>Grammar</strong> sample in the <a href="index.html#try-title">playground</a>. Choose <strong>Polish prompt</strong>, then <strong>Review edits</strong>. Use the arrows to find a correction and select <strong>Original</strong> or <strong>Suggestion</strong>.</p>
+      <p>When a rewrite rearranges steps, choose the full draft or the full rewrite. This keeps related changes together. Copy and Save use the version you chose.</p>
+      <p>If you had a draft before trying a sample, <strong>Restore draft</strong> brings it back. <strong>Clear</strong> removes both.</p>
+    </details>
+    <details id="import-prompt">
+      <summary>Bring a playground result into VS Code</summary>
+      <ol>
+        <li>Polish a draft in the <a href="index.html#try-title">playground</a>. Choose <strong>Save for VS Code</strong>, name the prompt and select <strong>Download JSON</strong>.</li>
+        <li>Open the VS Code Command Palette. Run <strong>PromptPolish: Import Saved Prompts from a File</strong> and choose the downloaded file.</li>
+        <li>Open the prompt under <strong>Saved prompts</strong>. You can delete the download once you’ve checked the editor copy.</li>
+      </ol>
+    </details>
     <details id="agents-title">
       <summary>Use a terminal or chat agent</summary>
       <p><strong>Claude Code or Codex</strong> — Start your agent first. Choose <strong>Send to terminal</strong> and confirm the target. PromptPolish types a single line or copies multiple lines for you to paste. Check the terminal before pressing Enter.</p>
-      <p><strong>Copilot or Cursor chat</strong> — Copy the result and paste it into chat. In VS Code chat, you can also use <code>#polishPrompt</code> and confirm when asked.</p>
+      <p><strong>Copilot or Cursor chat</strong> — Copy the result and paste it into chat. In VS Code chat, you can also use <a href="privacy.html#chat-title"><code>#polishPrompt</code></a>. The tool returns your result to that chat.</p>
       <p>Choose <strong>Open comparison</strong> to see the two versions side by side. <strong>Export as file…</strong> saves a reusable command or Markdown file.</p>
     </details>
     <details id="provider-title">
       <summary>Connect an optional language model</summary>
-      <p>For rephrasing, set <code>promptPolish.provider</code> in your editor settings. Read <a href="privacy.html#flow-title">what the provider receives</a> before sending a prompt.</p>
+      <p>For rephrasing, set <code>promptPolish.provider</code> in your editor’s user settings. Read <a href="privacy.html#flow-title">what the provider receives</a> before sending a prompt.</p>
       <ul>
         <li><strong>Anthropic or OpenAI</strong> — Choose <code>anthropic</code> or <code>openai</code>, then run <strong>PromptPolish: Set or Replace API Key</strong>. For OpenAI, set <code>promptPolish.openai.model</code> to a model that supports structured output.</li>
         <li><strong>Local server</strong> — Choose <code>openai</code>, set <code>promptPolish.openai.baseUrl</code> to your server address, such as <code>http://localhost:11434/v1</code>, and choose an installed model. A local server needs no API key.</li>
         <li><strong>Editor models</strong> — Choose <code>vscode-lm</code> and allow access when prompted.</li>
       </ul>
       <p>The editor stores your key in secret storage. Your provider’s rates apply. Set the provider to <code>offline</code> to return to local editing.</p>
+    </details>
+    <details id="access-title">
+      <summary>Accounts, passwords and API keys</summary>
+      <p>PromptPolish has no account or password. For an optional model, create an account, sign in or reset your password with the provider. Editor models use the editor’s account menu and permissions.</p>
+      <ul>
+        <li><strong>Lost or rejected key</strong> — Create a replacement with the provider. In the Command Palette, run <strong>PromptPolish: Set or Replace API Key</strong>. Choose the provider and paste only the new key into the masked input.</li>
+        <li><strong>Disconnect</strong> — Choose <strong>Built-in (no AI)</strong> first. Run <strong>PromptPolish: Remove API Key</strong> and confirm removal. To disable the key everywhere, revoke it with the provider.</li>
+        <li><strong>Sign out</strong> — Use your editor’s account menu or the provider’s website. Removing an API key leaves those sessions open.</li>
+      </ul>
     </details>
     <details>
       <summary>Set up the MCP tools</summary>

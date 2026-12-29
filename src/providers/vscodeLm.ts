@@ -20,8 +20,8 @@ export async function selectEditorModel(family: string): Promise<vscode.Language
     const selector = family.trim() ? { family: family.trim() } : {};
     const models = await vscode.lm.selectChatModels(selector);
     return models[0];
-  } catch {
-    return undefined;
+  } catch (error) {
+    throw mapLmError(error, false);
   }
 }
 
@@ -84,8 +84,8 @@ function mapLmError(err: unknown, cancelled: boolean): unknown {
       case 'NoPermissions':
         return new PolishError(
           'auth',
-          "PromptPolish was not given permission to use the editor's language models. Run it again and choose Allow, or use your own API key.",
-          ['retry', 'setAnthropicKey', 'setOpenAIKey'],
+          'The editor denied model access. Check your editor account and model permissions, or choose Built-in to work offline.',
+          ['retry', 'openSettings'],
         );
       case 'Blocked':
         return new PolishError(
@@ -99,9 +99,7 @@ function mapLmError(err: unknown, cancelled: boolean): unknown {
           'The selected editor language model is no longer available. Check promptPolish.vscodeLm.family in settings.',
           ['openSettings'],
         );
-      default:
-        return new PolishError('provider', `The editor's language model returned an error: ${err.message}`, ['retry']);
     }
   }
-  return err;
+  return new PolishError('provider', 'The editor could not use this model. Check your account and model settings.', ['retry', 'openSettings']);
 }

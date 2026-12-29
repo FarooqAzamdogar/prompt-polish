@@ -4,6 +4,20 @@ import { RESPONSE_SCHEMA } from '../core/policy';
 import type { Provider, ProviderRequest, ProviderResponse, TokenUsage } from '../core/types';
 import { LOCAL_PLACEHOLDER_KEY, localEndpoint } from './local';
 
+/** Only a loopback server may use HTTP. Put credentials in secret storage. */
+function providerUrl(baseUrl: string | undefined): string {
+  const value = baseUrl?.trim() || 'https://api.openai.com/v1';
+  const url = URL.canParse(value) ? new URL(value) : undefined;
+  if (!url || url.username || url.password || (url.protocol !== 'https:' && !localEndpoint(value))) {
+    throw new PolishError(
+      'configuration',
+      'Check the OpenAI base URL. Use HTTPS for a remote server and leave credentials out of the address.',
+      ['openSettings'],
+    );
+  }
+  return value;
+}
+
 export interface OpenAIProviderOptions {
   /** May be empty when `baseUrl` points at a model server on this machine. */
   apiKey: string;
@@ -25,14 +39,17 @@ export class OpenAIProvider implements Provider {
 
   constructor(options: OpenAIProviderOptions) {
     this.model = options.model;
-    const endpoint = localEndpoint(options.baseUrl);
+    const baseURL = providerUrl(options.baseUrl);
+    const endpoint = localEndpoint(baseURL);
     this.local = endpoint !== undefined;
     this.service = endpoint ? `the local model server at ${endpoint}` : 'OpenAI';
     this.label = endpoint ? `Local · ${options.model} (${endpoint})` : `OpenAI · ${options.model}`;
     this.client =
       options.client ?? new OpenAI({
-        apiKey: options.apiKey.trim() || LOCAL_PLACEHOLDER_KEY,
-        baseURL: options.baseUrl?.trim() || undefined,
+        // A user can switch to a loopback server while a cloud key is still saved.
+        apiKey: this.local ? LOCAL_PLACEHOLDER_KEY : options.apiKey.trim(),
+        baseURL,
+        fetchOptions: { redirect: 'error' },
         // The SDK retries connection errors, 429 and 5xx up to maxRetries times and honors Retry-After.
         maxRetries: 2,
         timeout: 90_000,
@@ -147,13 +164,13 @@ export function mapOpenAIError(err: unknown, model: string, localService?: strin
     if (err.status === 400) {
       return new PolishError(
         'provider',
-        `OpenAI rejected the request: ${err.message}. The model may not support structured output; try another in settings.`,
+        'OpenAI rejected the request. Choose a model that supports structured output in settings.',
         ['openSettings'],
       );
     }
-    return new PolishError('provider', `OpenAI returned an error: ${err.message}`, ['retry']);
+    return new PolishError('provider', 'OpenAI could not complete the request. Check your model settings.', ['retry', 'openSettings']);
   }
-  return err;
+  return new PolishError('provider', 'The OpenAI request failed. Check your provider settings.', ['openSettings']);
 }
 
 function mapLocalError(err: unknown, model: string, service: string): unknown {
@@ -186,11 +203,11 @@ function mapLocalError(err: unknown, model: string, service: string): unknown {
     if (err.status === 400) {
       return new PolishError(
         'provider',
-        `${capitalized} rejected the request: ${err.message}. The model or server may not support structured (JSON schema) output; try another model.`,
+        `${capitalized} rejected the request. Choose a model that supports structured output (JSON schema).`,
         ['openSettings'],
       );
     }
-    return new PolishError('provider', `${capitalized} returned an error: ${err.message}`, ['retry']);
+    return new PolishError('provider', `${capitalized} could not complete the request. Check its settings.`, ['retry', 'openSettings']);
   }
-  return err;
+  return new PolishError('provider', `Could not use ${service}. Check your model settings.`, ['openSettings']);
 }

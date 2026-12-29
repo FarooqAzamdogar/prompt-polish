@@ -23,6 +23,7 @@
     changeList: $('change-list'),
     diff: $('diff'),
     diffSummary: $('diff-summary'),
+    diffHelp: $('diff-help'),
     diffBody: $('diff-body'),
     copy: $('copy'),
     replace: $('replace'),
@@ -96,42 +97,33 @@
   }
 
   /** An Undo button that puts the original wording of one change back. */
-  function undoButton(index, enabled) {
+  function undoButton(index, enabled, grouped) {
     const button = document.createElement('button');
     button.className = 'undo';
-    button.textContent = 'Undo';
-    button.title = 'Put your original wording back for this change';
-    button.setAttribute('aria-label', 'Undo change ' + (index + 1));
+    button.textContent = grouped ? 'Undo rewrite' : 'Undo';
+    button.title = grouped ? 'Restore the entire original prompt' : 'Put your original wording back for this change';
+    button.setAttribute('aria-label', grouped ? 'Undo rewrite' : 'Undo change ' + (index + 1));
     button.disabled = !enabled;
     button.addEventListener('click', () => {
-      clearTimeout(editTimer);
-      send({ type: 'revert', index, text: els.improved.value });
+      // Do not apply a button from an older diff during the typing debounce.
+      if (els.improved.value !== state.improved.replace(/\r\n?/g, '\n')) return;
+      send({ type: 'revert', index, text: state.improved });
     });
     return button;
   }
 
-  function renderDiff(segments, canUndo) {
+  function renderDiff(segments, canUndo, grouped) {
     els.diffBody.textContent = '';
-    // A change is one run of removed and added text between unchanged stretches.
-    let change = -1;
-    let inChange = false;
-    const closeChange = () => {
-      if (inChange) els.diffBody.appendChild(undoButton(change, canUndo));
-      inChange = false;
-    };
+    els.diffHelp.textContent = grouped ? 'These edits go together. Undo restores the whole draft.' : 'Undo restores your wording for one change.';
+    let change = 0;
     for (const segment of segments) {
-      if (segment.kind === 'same') {
-        closeChange();
-      } else if (!inChange) {
-        change++;
-        inChange = true;
-      }
       const tag = segment.kind === 'add' ? 'ins' : segment.kind === 'del' ? 'del' : 'span';
       const node = document.createElement(tag);
       node.textContent = segment.text;
       els.diffBody.appendChild(node);
+      if (!grouped && segment.kind === 'add') els.diffBody.appendChild(undoButton(change++, canUndo, false));
     }
-    closeChange();
+    if (grouped) els.diffBody.appendChild(undoButton(0, canUndo, true));
   }
 
   function renderHistory(items, busy) {
@@ -283,7 +275,17 @@
   function render(next) {
     state = next;
     const busy = state.phase !== 'idle';
-    els.setup.hidden = !state.needsSetup;
+    const setup = state.setupProvider;
+    els.setup.hidden = !setup;
+    $('setup-anthropic').hidden = setup !== 'anthropic';
+    $('setup-openai').hidden = setup !== 'openai';
+    if (setup) {
+      const label = setup === 'anthropic' ? 'Anthropic' : 'OpenAI';
+      $('setup-title').textContent = setup === 'storage' ? 'Secret storage is unavailable' : `Add your ${label} API key`;
+      $('setup-description').textContent = setup === 'storage'
+        ? 'Unlock your editor’s secret storage and try again. Your saved key may still be there.'
+        : 'Enter the key in the editor’s masked input. The provider receives your prompt when you request a rewrite and may charge for usage.';
+    }
     els.mode.value = state.mode;
     els.improve.hidden = busy;
     els.cancel.hidden = !busy;
@@ -323,7 +325,7 @@
 
     els.diff.hidden = !state.diff;
     els.diffSummary.textContent = state.diffSummary ? '(' + state.diffSummary + ')' : '';
-    if (state.diff) renderDiff(state.diff, !busy && state.verified);
+    if (state.diff) renderDiff(state.diff, !busy && state.verified, state.diffGrouped);
     els.restore.hidden = !(state.verified && state.edited);
     els.restore.disabled = busy;
     renderHistory(state.history || [], busy);
@@ -432,6 +434,9 @@
   });
   els.improved.addEventListener('input', () => {
     updateButtons();
+    for (const button of els.diffBody.querySelectorAll('.undo')) {
+      button.disabled = !state || state.phase !== 'idle' || !state.verified || els.improved.value !== state.improved.replace(/\r\n?/g, '\n');
+    }
     reportEdit('improved', els.improved);
   });
 

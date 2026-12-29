@@ -6,10 +6,26 @@ The original checks ran on 22 December 2026. Later runs are dated in the tables.
 
 | Host | Version | OS | Evidence | Result |
 |---|---|---|---|---|
-| VS Code | 1.151.1 | Windows 11 Pro 10.0.26300 | `npm run test:integration` with `VSCODE_EXECUTABLE` pointing to the cached VS Code test build, temporary profile | 44/44 pass (29 December 2026) |
+| VS Code | 1.151.1 | Windows 11 Pro 10.0.26300 | `npm run test:integration` with `VSCODE_EXECUTABLE` pointing to the cached VS Code test build, temporary profile | 48/48 pass (30 December 2026) |
+| Playground download | Chrome 159, Firefox 159 | Windows 11 | Local build with headless browsers, [test steps and fixture](playground-import.md#repeat-the-checks) | Both produced matching files. VS Code imported the Chrome file (29 December 2026) |
 | Cursor | not installed | | | NOT RUN |
 
 `engines.vscode` is `^1.100.0`. The newest API used, language model tools, needs 1.95. 1.100 was chosen because it is what the official samples target and it sits below Cursor's reported base versions. It has been type-checked against `@types/vscode` 1.100 and run on 1.151.1 only. It has not been run on 1.100 itself.
+
+### Sidebar policy check
+
+On 30 December 2026 the VS Code test host logged a missing content security policy warning while opening the sidebar. In a separate Chrome check, the HTML produced by `PolishViewProvider` matched the editor's policy selector. The installed stylesheet and script loaded, the grouped Undo action returned the expected text, and the browser blocked a script without the required nonce and a network request. This check used a simulated VS Code API. The reason for the host warning is still open.
+
+## Playground review
+
+Run `npm run site` first. The optional [browser test](../tests/browser/playground.cjs) uses Playwright Core 1.65.2, installed Chrome and a matching Playwright Firefox build. Install this test tool in a separate folder and point `NODE_PATH` at that folder's `node_modules`. It adds no dependency to the extension or site.
+
+```sh
+node tests/browser/playground.cjs chrome
+node tests/browser/playground.cjs firefox
+```
+
+The test intercepts browser requests and serves files from the local build with the policy in `netlify.toml`. It uses a simulated clipboard, a real browser download and synthetic drafts. It checks draft restoration after editing samples, keyboard choices, late clipboard responses, data in the exported file, grouped XML and seven viewport widths. The test never pastes into an external service.
 
 ## APIs used
 
@@ -17,12 +33,12 @@ The original checks ran on 22 December 2026. Later runs are dated in the tables.
 |---|---|---|---|---|
 | `window.registerWebviewViewProvider`, `contributes.views` with `"type": "webview"` | Sidebar panel | 1.50 | https://code.visualstudio.com/api/extension-guides/webview | Yes: view focus command registered and state rendered in tests |
 | `webview.cspSource`, `asWebviewUri`, `retainContextWhenHidden` | Local-only assets, restrictive CSP | 1.50 | same | Loaded in tests; CSP not separately audited in a browser |
-| `ExtensionContext.secrets` (`get`, `store`, `delete`) | API keys | 1.53 | https://code.visualstudio.com/api/references/vscode-api | Read path exercised in tests; store and delete are interactive and were not run |
+| `ExtensionContext.secrets` (`get`, `store`, `delete`) | API keys | 1.53 | https://code.visualstudio.com/api/references/vscode-api | Missing keys tested in VS Code. Masked input, save, replacement, cancellation, removal and storage failures tested with [editor doubles](../tests/unit/access.test.ts). |
 | `Terminal.sendText(text, false)`, `window.terminals` | Send to terminal | long-standing | same | NOT RUN in a host (interactive). Safety rules unit tested |
 | `workspace.applyEdit` | Replace selection | long-standing | same | Yes, including Undo |
 | `workspace.registerTextDocumentContentProvider`, `vscode.diff` | Open comparison | long-standing | same | NOT RUN in a host |
-| `lm.selectChatModels`, `LanguageModelChat.sendRequest`, `LanguageModelError` | Editor model provider | 1.91 | https://code.visualstudio.com/api/extension-guides/ai/language-model | Type-checked only. Needs a signed-in Copilot session |
-| `lm.registerTool`, `contributes.languageModelTools` | `polish_prompt` tool | 1.95 | https://code.visualstudio.com/api/extension-guides/ai/tools | Yes: tool appears in `lm.tools`. Invocation from chat NOT RUN |
+| `lm.selectChatModels`, `LanguageModelChat.sendRequest`, `LanguageModelError` | Editor model provider | 1.91 | https://code.visualstudio.com/api/extension-guides/ai/language-model | Simulated unavailable model and permission denial. Live sign-in and consent were not exercised. |
+| `lm.registerTool`, `contributes.languageModelTools` | `polish_prompt` tool | 1.95 | [VS Code tools](https://code.visualstudio.com/api/extension-guides/ai/tools) | Registration verified in VS Code. Approval, credential checks, cancellation and invocation tested with mocks. Live chat not run. |
 | Implicit activation for contributed commands and views | `"activationEvents": []` | 1.74 | https://code.visualstudio.com/api/references/activation-events | Yes |
 
 Notes from the documentation:
@@ -73,7 +89,7 @@ The default OpenAI model ID (`gpt-5`) was not checked against a live account. Se
 |---|---|
 | Protocol versions the server answers | 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05 |
 | Transport | stdio, one JSON-RPC message per line |
-| Checked against | `@modelcontextprotocol/sdk` 1.32.3 client, on Node.js 26.13, Windows 11, 24 December 2026 (`npm run test:mcp`) |
+| Checked against | `@modelcontextprotocol/sdk` 1.32.3 client, on Node.js 26.13, Windows 11, 30 December 2026 (`node tools/mcp-check/check.mjs` against the production build) |
 | Result | Pass: initialize, ping, tools/list, both tools, a tool error, an unknown tool, an unsupported method |
 | Claude Code, Cursor, VS Code as clients | Not run. The setup text for each (`claude mcp add`, `.cursor/mcp.json`, `.vscode/mcp.json`) is written from their documentation and was not tried in them |
 

@@ -38,8 +38,8 @@ export function toPolishError(err: unknown): PolishError {
   if (err instanceof PolishError) {
     return err;
   }
-  const detail = err instanceof Error ? err.message : String(err);
-  return new PolishError('provider', `Something went wrong while improving the prompt: ${detail}`, ['retry']);
+  // Unknown failures can contain request headers or the provider's response body.
+  return new PolishError('provider', 'Something went wrong while improving the prompt. Check your provider settings and try again.', ['retry']);
 }
 
 /** True for abort errors raised by fetch, the SDKs, or an AbortSignal. */

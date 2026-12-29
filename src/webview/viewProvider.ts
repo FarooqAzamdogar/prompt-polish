@@ -66,12 +66,13 @@ export function initialPanelState(mode: Mode): PanelState {
     changes: [],
     warnings: [],
     diff: null,
+    diffGrouped: false,
     diffSummary: '',
     providerLabel: '',
     usage: '',
     history: [],
     error: null,
-    needsSetup: false,
+    setupProvider: null,
     canReplace: false,
     secretWarning: null,
     questions: [],
@@ -293,12 +294,12 @@ export class PolishViewProvider implements vscode.WebviewViewProvider {
 </head>
 <body>
   <section id="setup" class="card" aria-labelledby="setup-title" hidden>
-    <h2 id="setup-title">The provider you chose needs a key</h2>
-    <p>You chose an LLM provider in the settings, and it has no API key yet. With a key, the prompt you choose to improve is sent to that provider only, and the provider bills you for usage.</p>
-    <p>To work with no key and send nothing, set the provider back to <strong>Built-in (no AI)</strong> in the settings. A model running on this computer (Ollama, LM Studio) also needs no key: set the OpenAI base URL to its local address.</p>
+    <h2 id="setup-title"></h2>
+    <p id="setup-description"></p>
+    <p>For offline editing, choose <strong>Built-in (no AI)</strong> in provider settings.</p>
     <div class="actions">
-      <button id="setup-anthropic">Add Anthropic key</button>
-      <button id="setup-openai">Add OpenAI key</button>
+      <button id="setup-anthropic" hidden>Add Anthropic key</button>
+      <button id="setup-openai" hidden>Add OpenAI key</button>
       <button id="setup-settings" class="secondary">Provider settings</button>
     </div>
   </section>
@@ -420,7 +421,7 @@ export class PolishViewProvider implements vscode.WebviewViewProvider {
 
   <details id="diff" hidden>
     <summary>Word diff <span id="diff-summary"></span></summary>
-    <p class="legend"><del>removed</del> <ins>added</ins> · Choose <strong>Undo</strong> after a change to put your original wording back.</p>
+    <p class="legend"><del>removed</del> <ins>added</ins> · <span id="diff-help">Undo restores your wording.</span></p>
     <div id="diff-body" class="diff"></div>
   </details>
 

@@ -120,7 +120,8 @@ function softwareData(site: SiteInfo, description: string): unknown {
     featureList: [
       'Corrects English spelling, punctuation and common wrong words in a prompt',
       'Groups sentences under goal, context, requirements, constraints and expected result',
-      'Keeps code, file paths, URLs, identifiers and quoted error messages character for character',
+      'Protects detected code, file paths, URLs, identifiers and quoted errors during a rewrite',
+      'Review word replacements and save a playground result for VS Code',
       'Built-in engine runs on your computer with no API key, no account and no network request',
       'Optional rewriting by an LLM with your own Anthropic or OpenAI key, a local model, or the editor\u2019s models',
       'Copy, replace the selection, or type the prompt into a terminal you pick; nothing is submitted for you',

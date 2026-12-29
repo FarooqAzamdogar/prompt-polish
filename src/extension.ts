@@ -6,8 +6,8 @@ import { registerPolishTool } from './chat/tool';
 import { KeyStore } from './commands/keys';
 import { formatChangedFiles, formatFileRefs, formatSelection, isFileRefStyle, SELECTION_MESSAGES, type FileRefStyle } from './core/attach';
 import { isTemplateKind, reviewPrompt, TASK_LABELS, TEMPLATE_KINDS, withBlanks, withTemplate } from './core/brief';
-import { diffStats, diffWords, revertChange } from './core/diff';
-import { toPolishError, type ErrorAction } from './core/errors';
+import { diffStats, diffWords, revertChange, wordEdits } from './core/diff';
+import { PolishError, toPolishError, type ErrorAction } from './core/errors';
 import { buildExport, EXPORT_MESSAGES, EXPORT_TARGETS, isExportKind, type ExportKind } from './core/exportFile';
 import { SessionHistory } from './core/history';
 import {
@@ -16,6 +16,7 @@ import {
   defaultName,
   fillVariables,
   findVariables,
+  hasSavedSecret,
   IMPORT_MESSAGES,
   importLibrary,
   makeSavedId,
@@ -184,11 +185,11 @@ function usageLabel(outcome: RewriteOutcome): string {
   return describeUsage(outcome.usage, price, outcome.local);
 }
 
-function describeDiff(original: string, improved: string): Pick<PanelState, 'diff' | 'diffSummary'> {
+function describeDiff(original: string, improved: string): Pick<PanelState, 'diff' | 'diffGrouped' | 'diffSummary'> {
   const diff = diffWords(original, improved);
-  if (!diff) return { diff: null, diffSummary: '' };
+  if (!diff) return { diff: null, diffGrouped: false, diffSummary: '' };
   const { removed, added } = diffStats(diff);
-  return { diff, diffSummary: `${removed} words removed, ${added} added` };
+  return { diff, diffGrouped: wordEdits(diff) === null, diffSummary: `${removed} words removed, ${added} added` };
 }
 
 export function activate(context: vscode.ExtensionContext): TestApi | undefined {
@@ -208,7 +209,7 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
   /** The exact text the user chose to send although it looks like it holds a secret. */
   let approvedWithSecrets: string | undefined;
 
-  /** Prompts the user chose to keep. Written to the editor's storage only when they save or delete one. */
+  /** Prompts the user has saved or imported. */
   let library: SavedPrompt[] = parseLibrary(context.globalState.get<unknown>(LIBRARY_KEY));
 
   interface ImproveOptions {
@@ -228,8 +229,8 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
     return selectProvider({
       choice: cfg.get<ProviderChoice>('provider', 'offline'),
       makeOffline: () => offline,
-      anthropicKey: await keys.get('anthropic'),
-      openaiKey: await keys.get('openai'),
+      anthropicKey: () => keys.get('anthropic'),
+      openaiKey: () => keys.get('openai'),
       openaiIsLocal: localEndpoint(cfg.get<string>('openai.baseUrl', '')) !== undefined,
       makeAnthropic: (apiKey) =>
         new AnthropicProvider({
@@ -244,7 +245,7 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
       makeOpenAI: (apiKey) => {
         const model = modelForMode(cfg.get<string>('openai.model', '').trim(), cfg.get<unknown>('openai.modelByMode'), mode);
         if (!model) {
-          throw toPolishError(new Error('Set promptPolish.openai.model to the OpenAI model you want to use.'));
+          throw new PolishError('configuration', 'Set promptPolish.openai.model to the model you want to use.', ['openSettings']);
         }
         return new OpenAIProvider({ apiKey, model, baseUrl: cfg.get<string>('openai.baseUrl', '') });
       },
@@ -255,18 +256,30 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
     });
   }
 
-  /** Whether to show the setup card: true when the chosen provider clearly cannot work yet. */
+  let setupRun = 0;
+  /** A slow read for an earlier provider must not replace the current setup card. */
   async function refreshSetup(): Promise<void> {
+    const run = ++setupRun;
     if (providerOverride) return;
-    const choice = config().get<ProviderChoice>('provider', 'offline');
-    const [anthropic, openai] = await Promise.all([keys.has('anthropic'), keys.has('openai')]);
-    // A model server on this machine needs no key.
-    const local = localEndpoint(config().get<string>('openai.baseUrl', '')) !== undefined;
-    let needsSetup = false;
-    if (choice === 'anthropic') needsSetup = !anthropic;
-    else if (choice === 'openai') needsSetup = !openai && !local;
-    // "offline" and "auto" always work: the built-in engine needs nothing.
-    if (needsSetup !== panel.current.needsSetup) panel.update({ needsSetup });
+    const cfg = config();
+    const choice = cfg.get<ProviderChoice>('provider', 'offline');
+    let setupProvider: PanelState['setupProvider'] = null;
+    if (choice === 'anthropic' || (choice === 'openai' && !localEndpoint(cfg.get<string>('openai.baseUrl', '')))) {
+      try {
+        if (!(await keys.has(choice))) setupProvider = choice;
+      } catch {
+        setupProvider = 'storage';
+      }
+    }
+    if (run === setupRun && setupProvider !== panel.current.setupProvider) panel.update({ setupProvider });
+  }
+
+  function providerChanged(): void {
+    running?.abort();
+    approvedWithSecrets = undefined;
+    heldForSecrets = undefined;
+    panel.update({ error: null, secretWarning: null, setupProvider: null });
+    void refreshSetup();
   }
 
   /**
@@ -289,6 +302,7 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
       changes: before.changes,
       warnings: before.warnings,
       diff: before.diff,
+      diffGrouped: before.diffGrouped,
       diffSummary: before.diffSummary,
       providerLabel: before.providerLabel,
       usage: before.usage,
@@ -300,6 +314,7 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
     refreshPaths(text);
     try {
       const provider = await resolveProvider(mode);
+      if (!isCurrent() || controller.signal.aborted) throw new PolishError('cancelled', 'Cancelled.');
       // The built-in engine and a model on this computer send nothing out, so they get no
       // secret check and none of the optional extras that only an LLM can use.
       const offMachine = !provider.local;
@@ -331,7 +346,7 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
       if (!isCurrent()) return;
       accepted = { original: text, outcome };
       if (historyEnabled()) history.add(text, outcome);
-      panel.setImproved(outcome.improvedPrompt, { ...acceptedView(text, outcome), needsSetup: false });
+      panel.setImproved(outcome.improvedPrompt, { ...acceptedView(text, outcome), setupProvider: null });
     } catch (err) {
       if (!isCurrent()) return;
       const error = toPolishError(err);
@@ -339,8 +354,8 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
         ...prior,
         phase: 'idle',
         error: error.kind === 'cancelled' ? null : { message: error.message, actions: error.actions },
-        needsSetup: error.kind === 'configuration' ? true : panel.current.needsSetup,
       });
+      if (error.kind === 'configuration') await refreshSetup();
     } finally {
       if (isCurrent()) running = undefined;
     }
@@ -696,17 +711,44 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
         notice(IMPORT_MESSAGES.tooLarge);
         return 'tooLarge';
       }
-      content = new TextDecoder('utf-8').decode(await vscode.workspace.fs.readFile(source));
+      const bytes = await vscode.workspace.fs.readFile(source);
+      if (bytes.byteLength > MAX_LIBRARY_FILE_CHARS * 4) {
+        notice(IMPORT_MESSAGES.tooLarge);
+        return 'tooLarge';
+      }
+      content = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     } catch {
       notice('that file could not be read. Nothing was imported.');
       return 'unreadable';
     }
-    const result = importLibrary(library, content);
+    const previous = library;
+    const result = importLibrary(previous, content);
     if (result.kind !== 'imported') {
       notice(IMPORT_MESSAGES[result.kind]);
       return result.kind;
     }
-    if (result.added > 0) await storeLibrary(result.list);
+    if (result.list.slice(previous.length).some(hasSavedSecret)) {
+      if (given) return 'secret';
+      const choice = await vscode.window.showWarningMessage(
+        'PromptPolish: a name or prompt may contain a password, key or token. Imported prompts are stored in plain text.',
+        { modal: true },
+        'Import anyway',
+      );
+      if (choice !== 'Import anyway') return 'cancelled';
+      if (library !== previous) {
+        notice('the list of saved prompts changed. Import the file again.');
+        return 'changed';
+      }
+    }
+    if (result.added > 0) {
+      try {
+        await storeLibrary(result.list);
+      } catch {
+        if (library === result.list) library = previous;
+        notice('could not store the imported prompts. Check your editor storage and try again.');
+        return 'storageError';
+      }
+    }
     const parts = [`${result.added} added`];
     if (result.renamed > 0) parts.push(`${result.renamed} of them under a new name because the name was taken`);
     if (result.same > 0) parts.push(`${result.same} already saved`);
@@ -924,6 +966,7 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
   /** Undoes one change of the diff: the original wording goes back, every other change stays. */
   function revertOneChange(index: number, text: string): void {
     if (!accepted || !panel.current.verified || panel.current.phase !== 'idle') return;
+    if (text !== panel.current.improved) return;
     const diff = diffWords(accepted.original, text);
     const reverted = diff ? revertChange(diff, index) : undefined;
     if (reverted === undefined) return;
@@ -995,7 +1038,7 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
     const fresh = initialPanelState(panel.current.mode);
     panel.update({
       ...fresh,
-      needsSetup: panel.current.needsSetup,
+      setupProvider: panel.current.setupProvider,
       contextEnabled: panel.current.contextEnabled,
       contextLabel: panel.current.contextLabel,
       format: panel.current.format,
@@ -1119,14 +1162,14 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
     vscode.commands.registerCommand('promptPolish.setApiKey', () => keys.promptAndStore()),
     vscode.commands.registerCommand('promptPolish.clearApiKey', () => keys.promptAndDelete()),
 
-    keys.onDidChange(() => {
-      panel.update({ error: null });
-      void refreshSetup();
+    keys.onDidChange((provider) => {
+      const choice = config().get<ProviderChoice>('provider', 'offline');
+      if (choice === provider || choice === 'auto') providerChanged();
     }),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration('promptPolish.mode')) panel.update({ mode: configuredMode() });
       if (event.affectsConfiguration('promptPolish.provider') || event.affectsConfiguration('promptPolish.openai.baseUrl')) {
-        void refreshSetup();
+        providerChanged();
       }
       if (event.affectsConfiguration('promptPolish.history.enabled') && !historyEnabled()) clearHistory();
       if (event.affectsConfiguration('promptPolish.context.activeFile')) refreshContext();

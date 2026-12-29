@@ -32,7 +32,7 @@ PromptPolish sits between your first draft and the agent:
 
 It is one open-source extension (MIT) for VS Code and Cursor. The default is a built-in engine that runs on your computer with fixed rules: no AI model, no key, no cost. If you want a model to reword the prompt, you can switch to your own Anthropic or OpenAI key, a local model, or the models built into your editor.
 
-> **Status: version 0.3.0.** [Download the 0.3.0 VSIX from GitHub](https://github.com/FarooqAzamdogar/prompt-polish/releases/tag/v0.3.0). The Marketplace may show an earlier version. Tested in VS Code 1.151.1 on Windows. See [tested compatibility](#tested-compatibility) for other editors, operating systems and providers.
+> **Status: version 0.4.0.** This source version adds word-by-word review, draft recovery and safer provider setup. [Build the VSIX](#package-a-vsix) to use this version. [GitHub downloads](https://github.com/FarooqAzamdogar/prompt-polish/releases/latest) and the Marketplace may have earlier versions. See [tested compatibility](#tested-compatibility).
 
 ## How it works
 
@@ -96,10 +96,10 @@ It is on the [VS Code Marketplace](https://marketplace.visualstudio.com/items?it
 1. Download the `.vsix` file from the [latest release](https://github.com/FarooqAzamdogar/prompt-polish/releases/latest), or [build it from source](#package-a-vsix).
 2. Open the Command Palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS), run **Extensions: Install from VSIX...**, and choose the file.
 
-   To install version 0.3.0 from the terminal, run this command in the folder containing the file.
+   To install a locally built version 0.4.0 from the terminal, run this command in the folder containing the file.
 
    ```bash
-   code --install-extension promptpolish-0.3.0.vsix
+   code --install-extension promptpolish-0.4.0.vsix
    ```
 
 It needs VS Code 1.100 or later, or an editor built on that version or later.
@@ -154,6 +154,15 @@ For rewording, choose an LLM provider (below). The word list comes from the SymS
 </details>
 
 <details>
+<summary><strong>Review a rewrite in the playground</strong></summary>
+
+In the version 0.4.0 playground, polish the **Grammar** sample and choose **Review edits**. Pick **Original** or **Suggestion** for each simple word change. **Reset edits** restores all suggestions. Changes to a list or layout stay together. **Copy** and **Save for VS Code** use the version you chose.
+
+Trying a sample keeps your previous draft in the tab. **Restore draft** brings back the draft, selection, mode and format. **Clear** removes the draft and the sample.
+
+</details>
+
+<details>
 <summary><strong>The panel: result, change list, diff, undo, history</strong></summary>
 
 After a rewrite the panel shows:
@@ -161,7 +170,7 @@ After a rewrite the panel shows:
 - the improved prompt, which you can edit,
 - **What changed**, a short list,
 - **Review before sending**, local warnings such as a number or a "not" that seems to have gone missing,
-- a word diff with a count of words removed and added. Each change has an **Undo** button that puts your original wording back for that change only; **Restore rewrite** brings the full rewrite back,
+- a word diff with **Undo** for individual word replacements. When edits depend on each other, **Undo rewrite** restores the whole draft. **Restore rewrite** brings the full rewrite back,
 - **Rewrite again** buttons: **Shorter** removes filler words and swaps wordy phrases such as "in order to" for "to"; **More detail** uses the Detailed layout; **Plainer** is offered with an LLM provider,
 - **Open questions**, when an LLM rewrite ends with questions for you: type an answer and choose **Rewrite with my answers**,
 - **History**, the last 10 rewrites of this session. It is held in memory only and cleared when the window closes.
@@ -224,6 +233,7 @@ Each button adds text to **Your prompt**, where you can see and edit it, and onl
 
 - **Save** keeps a prompt under a name. Choosing it under **Saved prompts** loads it into **Your prompt**. A blank written as `{{name}}` is asked for when you load it. Up to 50 are kept on this computer until you delete them.
 - **Pin** keeps a saved prompt at the top. A search box appears once the list is long.
+- **Save for VS Code** in the browser playground lets you name a polished result and **Download JSON**. In the VS Code Command Palette, run **PromptPolish: Import Saved Prompts from a File** and select the download. Open it under **Saved prompts**. [File format and troubleshooting](docs/playground-import.md)
 - **Back up to a file…** writes all saved prompts to a JSON file you choose, and **Import from a file…** adds the prompts of such a file. Importing never changes or removes what is already saved.
 - **Export as file…** writes a prompt as a reusable command for a coding agent. You choose the kind and the name, and confirm before anything is written; an existing file is replaced only if you say so.
 
@@ -264,7 +274,9 @@ The server is checked against the official MCP client library (`npm run test:mcp
 <details>
 <summary><strong>From chat in VS Code</strong></summary>
 
-PromptPolish registers a language model tool named `polish_prompt`. In VS Code's chat, ask the agent to polish a prompt, or reference the tool as `#polishPrompt`. The editor asks you to confirm before the tool runs. The tool uses the provider configured for PromptPolish.
+Use `#polishPrompt` in VS Code chat to call `polish_prompt`. It uses your configured provider and requests approval. VS Code may remember your approval. Chat receives the rewrite even when the built-in engine runs locally.
+
+The tool checks both the input and the reply for likely credentials. A match stops the tool. This cannot undo what you already shared with chat. For sensitive drafts, use the sidebar with the built-in editor.
 
 The original plan was an `@polish` chat participant. Microsoft has deprecated chat participants, so this release ships the tool instead. See [docs/compatibility.md](docs/compatibility.md).
 
@@ -308,21 +320,38 @@ Set `promptPolish.provider` to one of the choices below. If the provider you cho
 | Local model (Ollama, LM Studio) | A model server running on this computer. No API key | Set `promptPolish.openai.baseUrl` to its address, for example `http://localhost:11434/v1`, and `promptPolish.openai.model` to a model it has |
 | Editor language model | An editor that offers models to extensions, for example VS Code with GitHub Copilot | Set `promptPolish.provider` to `vscode-lm`. The editor asks for your consent on first use |
 
-Keys are stored in your editor's secret storage. They are never written to settings or logs. **PromptPolish: Remove API Key** deletes one.
+Saving a key replaces the previous key for that provider. The editor masks the input and stores it in [SecretStorage](https://code.visualstudio.com/api/references/vscode-api#SecretStorage). The provider checks it on your next request. Saving a key leaves the selected provider unchanged.
 
 **Cost.** Your provider bills you for each rewrite at its normal rates. PromptPolish adds no charge and has no account of its own. After each rewrite the panel shows the tokens the provider reported and, where a price is known, an estimated cost. Built-in prices cover current Anthropic models only (list prices as of 3 November 2026); for anything else, set `promptPolish.pricing.inputPerMillion` and `promptPolish.pricing.outputPerMillion`. The figure is an estimate, not your bill.
 
-**Local models.** When the OpenAI base URL points at `localhost` or `127.0.0.1`, no key is needed and your prompt does not leave your computer. The model must support structured (JSON schema) output. This path is tested against a stand-in server only, not against a real Ollama or LM Studio install.
+**Local models.** When the OpenAI base URL points at `localhost`, `127.0.0.1` or `[::1]`, PromptPolish sends a fixed placeholder even if a cloud key is saved. The model must support structured output (JSON schema). We tested this with a stand-in server. Any custom remote HTTPS endpoint receives both your prompt and the saved OpenAI key. Use only a service you trust.
 
 **Cheaper model for small jobs.** `promptPolish.anthropic.modelByMode` and `promptPolish.openai.modelByMode` name a different model per mode. For example `{ "fix": "claude-haiku-5-5" }` sends Fix only requests to a small model and everything else to your main model.
 
-**Which provider is used.** The default, `offline`, is the built-in engine. With `promptPolish.provider` set to `auto`, PromptPolish uses the Anthropic key if one is set, otherwise the OpenAI key, otherwise a local model server, otherwise the editor's models, otherwise the built-in engine. If you choose a provider explicitly, only that provider is ever used. PromptPolish never switches provider or model after a failure.
+**Which provider is used.** The default, `offline`, is the built-in engine. Automatic selection checks for an Anthropic key first, then a local OpenAI endpoint or a remote OpenAI key, then editor models, then the built-in engine. Choosing a provider explicitly limits requests to that provider. A failed request never triggers a switch.
 
-**Secret check.** If the prompt looks like it contains a password, API key or token, and it is about to go to an LLM provider, PromptPolish holds it and asks: **Remove them and send**, **Send anyway**, or **Cancel**. Nothing is sent until you choose. It is a pattern match: it can miss a secret in a format it does not know.
+**Sidebar secret check.** By default, before sending a prompt to a remote model, the sidebar checks for passwords, API keys and tokens. If it finds a possible credential, choose **Remove them and send**, **Send anyway**, or **Cancel**. Pattern checks can miss secrets. The VS Code chat tool has a separate check with no override.
 
 **Send the open file's name and language** is a checkbox, off by default. When on, the file name (not its folder or contents) and its language go with the prompt, so an LLM rewrite can name the file when you write "this file".
 
 </details>
+
+## Accounts and access
+
+The website and extension have no PromptPolish accounts. You can start editing immediately. The website never asks for passwords or provider keys.
+
+| What you want to do | Where to do it |
+|---|---|
+| Create an account, sign in or reset a forgotten password | For an optional model, use the provider’s own website or the account controls in your editor. PromptPolish has no password to reset. |
+| Allow an editor model | Choose `vscode-lm`, request a rewrite and review the [editor’s consent dialog](https://code.visualstudio.com/api/extension-guides/ai/language-model). If access is denied, check the signed-in account and model permissions. |
+| Replace a lost or rejected API key | Create a replacement with the provider. Run **PromptPolish: Set or Replace API Key** in the Command Palette, choose that provider and paste the key into the masked field. |
+| Stop remote rewrites | Choose **Built-in (no AI)** in user settings. Automatic mode may choose another provider after you remove a key. |
+| Disconnect a saved key | Run **PromptPolish: Remove API Key**, choose the provider and confirm **Remove**. This deletes the editor’s copy. Revoke the key with the provider to disable it everywhere. |
+| Sign out of an editor model | Use your editor’s account menu. Removing an API key leaves the editor session and the provider’s website session open. |
+
+If secret storage is locked, unlock it and try again. Offline editing still works. If a key may have been exposed, [rotate it with the provider](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety).
+
+**Upgrading from 0.3.0.** Set the provider and sidebar credential check in your user settings. Workspace settings can no longer override either choice. Custom remote endpoints require HTTPS. If you used a saved OpenAI key with a local server, check that server’s access logs and rotate the key if necessary.
 
 ## Settings
 
@@ -336,11 +365,11 @@ Keys are stored in your editor's secret storage. They are never written to setti
 | `promptPolish.promptCheck.paths` | `true` | Check that the file paths you name exist in the open project |
 | `promptPolish.protectedTerms` | empty | Words or phrases the rewrite must never change, such as product names. Exact and case-sensitive |
 | `promptPolish.history.enabled` | `true` | Keep the last 10 rewrites of the session in memory |
-| `promptPolish.secretCheck.enabled` | `true` | Hold a prompt that looks like it contains a secret before it goes to an LLM provider |
+| `promptPolish.secretCheck.enabled` | `true` | Ask before the sidebar sends a possible credential to a remote model. The chat tool always checks. |
 | `promptPolish.anthropic.model` | `claude-opus-5-5` | Anthropic model ID |
 | `promptPolish.anthropic.effort` | `low` | `low`, `medium`, `high`, or `default` to leave it out of the request |
 | `promptPolish.openai.model` | `gpt-5` | OpenAI model ID. It must support structured output |
-| `promptPolish.openai.baseUrl` | empty | Optional OpenAI-compatible endpoint. A `localhost` address needs no key |
+| `promptPolish.openai.baseUrl` | empty | Optional OpenAI-compatible endpoint. Remote servers require HTTPS. Loopback servers receive a placeholder key. |
 | `promptPolish.anthropic.modelByMode`, `promptPolish.openai.modelByMode` | empty | A different model for some modes |
 | `promptPolish.customInstructions` | empty | Your own standing instructions for every LLM rewrite. User settings only |
 | `promptPolish.context.activeFile` | `false` | Send the open file's name and language with the prompt to an LLM. User settings only |
@@ -357,7 +386,7 @@ Keys are stored in your editor's secret storage. They are never written to setti
 
 Detection of technical text is pattern-based and cannot recognise everything. An error message without quotes, or an identifier inside a sentence that looks like an ordinary word, is protected only by the corrector's caution.
 
-**What is stored.** Nothing, unless you press **Save**, **Back up to a file…** or **Export as file…**. A saved prompt is written as plain text to your editor's own storage for this extension on this computer. A backup or exported file is written where you choose. If the text looks like it contains a password, key or token, PromptPolish asks before saving or exporting it. Session history stays in memory only.
+**What is stored.** Session history stays in memory. Saving or importing a prompt keeps a plain-text copy in the editor. A backup, export or playground download creates a separate file. The playground blocks downloads when it detects a possible credential. The extension asks before importing a flagged prompt. Check the text yourself, since pattern checks can miss secrets.
 
 PromptPolish also compares the words of your prompt and the rewrite on your machine. It warns when words of yours have no counterpart in the rewrite, and, for English prompts, when a sentence of the rewrite is made mostly of words you did not use. These warnings are hints: a clean result does not prove the meaning survived. Read the result before you send it.
 
@@ -367,15 +396,15 @@ Your provider's own data retention and pricing policies apply to what you send t
 
 | What | Version | Result |
 |---|---|---|
-| Unit tests | | 1,507 pass on Windows 11 |
-| VS Code, Windows 11 | 1.151.1 | 44 of 44 extension-host tests pass |
+| Unit tests | | 1,578 pass on Windows 11 |
+| VS Code, Windows 11 | 1.151.1 | 48 of 48 extension-host tests pass |
 | Built-in engine, 30-prompt corpus | | 30 of 30 accepted, 30 of 30 pass the automatic checks |
 | MCP server | official MCP client library 1.32.3 | Passes: connect, list tools, call both tools, errors |
 | VS Code Marketplace | 0.2.2, 0.2.3 | 0.2.2 installed by name into a clean profile on 24 December 2026; 0.2.3 downloaded from the Marketplace and its code found identical to the GitHub release |
 | Cursor | none | Not run. Cursor was not installed on the build machine |
 | macOS, Linux | none | Not run |
-| Anthropic API, OpenAI API | none | Not run. No API key was available |
-| Editor language models | none | Not run. Needs a signed-in Copilot session |
+| Anthropic API, OpenAI API | Simulated | Tested SDK requests, key rejection and error handling. No live provider requests in this review. |
+| Editor language models | Simulated | Tested missing models and denied permission. Live sign-in and consent remain unverified. |
 | Claude Code, Cursor as MCP clients | none | Not run |
 | Exported command files in their tools | none | Not run |
 
@@ -395,7 +424,7 @@ Details and sources are in [docs/compatibility.md](docs/compatibility.md) and [d
 
 **Does it send my prompt anywhere?** Not with the default engine. If you choose an LLM provider, the prompt goes to that provider only.
 
-**Which agents does it work with?** Any agent you can paste a prompt into, including Claude Code, Codex, Copilot Chat, Cursor and Gemini CLI. PromptPolish does not talk to them; you send the prompt yourself.
+**Which agents does it work with?** Paste the result into Claude Code, Codex, Copilot Chat, Cursor or Gemini CLI. The optional chat and MCP tools return their results directly to the client that called them.
 
 **Does it work in languages other than English?** The built-in engine corrects English only and returns other languages unchanged. An LLM provider rewrites in the language you wrote in.
 
@@ -415,7 +444,7 @@ npm run site               # builds the website into website/dist
 node tools/render-art.cjs  # redraws the PNG icon and link-preview picture from their SVG sources (needs Chrome)
 ```
 
-**The website** is live at https://prompt-polish-vscode.netlify.app. [netlify.toml](netlify.toml) holds its build command and security headers, so Netlify can also build it straight from this repository; that uses Netlify's build minutes, not GitHub Actions.
+**Website.** The [public site](https://prompt-polish-vscode.netlify.app) shows the last deployment. Run `npm run site` and serve `website/dist` locally for unreleased changes. [Browser verification](docs/compatibility.md#playground-review) covers draft recovery, review, clipboard and file transfer. [netlify.toml](netlify.toml) sets the production build and security headers.
 
 The linter (ESLint with typescript-eslint) and the MCP client library each have their own `package.json` under `tools/`, so the extension itself depends on neither. The linter needs the TypeScript 5 compiler API, and the extension compiles with TypeScript 7.
 
@@ -441,7 +470,7 @@ npm install
 npm run package
 ```
 
-This writes `promptpolish-0.3.0.vsix` in the project folder. List what is inside it with `npx vsce ls`.
+This writes `promptpolish-0.4.0.vsix` in the project folder. List what is inside it with `npx vsce ls`.
 
 ## Project layout
 

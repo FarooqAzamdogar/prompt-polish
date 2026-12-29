@@ -1,4 +1,5 @@
 // Shapes shared by the site build (Node) and the browser scripts.
+import type { preparePromptFile } from '../../src/core/library';
 
 /** What produced a rewrite: the built-in engine (no AI) or an LLM provider. */
 export type EngineId = 'builtin' | 'llm';
@@ -52,6 +53,7 @@ export type TryOutcome =
  * the same checklist, tips and rewrite functions, bundled for a browser.
  */
 export interface PlaygroundEngine {
+  preparePromptFile: typeof preparePromptFile;
   review(text: string): TryBrief | null;
   tips(text: string): string[];
   /** Hands the engine its word list. Call once, before `improve`. */

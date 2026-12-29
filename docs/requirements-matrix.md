@@ -1,5 +1,21 @@
 # Requirements and evidence
 
+## Provider access in version 0.4.0 (30 December 2026)
+
+PromptPolish is an offline extension with an optional model connection. The seven-page site has no identity service, user database, email entry or password fields. Registration, sign-in, sign-out and password recovery belong to the chosen provider or editor. The [access guide](../README.md#accounts-and-access) explains which action disconnects a key, stops remote rewrites or ends an editor session.
+
+| Scenario | What was verified |
+|---|---|
+| First use and switching providers | The VS Code host tests start in a new profile. Offline works immediately. Each cloud provider requests its own key. Returning offline clears setup. A workspace cannot select a provider or turn off the credential warning. |
+| Add, replace or remove a key | [Access tests](../tests/unit/access.test.ts) use simulated masked input and secret storage. They cover cancellation, blank and malformed input, replacement, missing keys, removal confirmation, isolation of the other provider and failed reads or writes. |
+| A saved cloud key and a local model | A simulated SDK request previously carried the synthetic saved key. The local path now skips the lookup and sends a fixed placeholder. Separate tests inspect provider destinations and redirect handling with a simulated transport. |
+| Account or permission failure | The editor model selector distinguishes denied consent from an unavailable model. Changing destinations clears stored consent for sensitive drafts. API errors omit raw service responses. |
+| Limits | No live provider login, password change, email delivery, billing or revocation was attempted. Native key dialogs and the operating system’s keychain were simulated for changes. |
+
+`npm run check` passed 1,578 unit tests across 21 files, type checking, lint and compilation. `npm run test:integration` passed 48 cases on VS Code 1.151.1. The MCP client check and website production build passed.
+
+## Earlier baseline
+
 Status as of 24 December 2026, build 0.2.4. PASS means the behaviour was observed in a test run on this build. NOT RUN means the code exists but was not exercised. BLOCKED means it could not be run on the build machine.
 
 Commands used, all exit code 0:
@@ -214,4 +230,57 @@ A test agent ran 516 realistic prompts, about 1,420 single words and 22 timing i
 | Marketplace as the main way to install | PASS | Hero, Get started, FAQ, closing panel and footer; no Marketplace version number is printed |
 | A script the site did not write | KNOWN | Netlify's free plan adds `/.netlify/scripts/hud` (its badge) to the live HTML. The page's policy blocks it from drawing or loading anything; it makes one same-site request, sends nothing off-site and stored nothing. Browsers log four policy messages because of it. The Privacy page says so. Whether the badge may be switched off on this plan was not checked |
 | Copy button, the "Loading the word list" message, older browsers | NOT RUN | |
+
+## Choosing edits and protecting chat requests (30 December 2026)
+
+Local review started at `2e9d95d` plus the uncommitted playground download work. The public repository had no open issues or pull requests in the GitHub search. The owner asked for clearer wording and a more usable editing flow. These were synthetic tasks, with no customer interviews or product telemetry.
+
+### Findings and acceptance checks
+
+| Task | Reproduced before | Result and evidence |
+|---|---|---|
+| Keep one word from the Grammar sample | The browser showed differences but offered no individual choices. Editing the draft invalidated the whole result. | Seven word pairs can be reviewed one at a time. Pick **Original** once to retain one word without another rewrite. Closing and reopening keeps the choices. A delayed clipboard completion cannot mark a different result copied. |
+| Undo the Steps rewrite | Undoing one raw difference duplicated a verb or left an unmatched XML end tag. The first implementation also allowed swaps of two file names or task numbers to duplicate one of them. | `src/core/diff.ts` groups changes to layout, paths, numbers, moved words and markup. `tests/unit/review.test.ts` exercises every subset of three word edits and linked counterexamples. The VS Code suite checks full undo and restore in plain text, Markdown and XML. |
+| Explore examples with a draft in progress | At 320 and 1,280 pixels, choosing a sample replaced a typed draft. Ctrl+Z did not restore it. | **Restore draft** recovers one earlier text, selection, mode and format across samples and sample edits. It replaces the current sample. **Clear** removes both. The snapshot stays in tab memory. |
+| Review on a phone or keyboard | With the long sample at 320 pixels the original was over 500 pixels above the review action. Listing every change would have added 21 controls. | One pair sits next to navigation. Marks scroll inside their text panes. Native radios use arrow keys. Keyboard and visual order agree. The action buttons stay outside the selectable output. [Browser test and setup](compatibility.md#playground-review) cover seven widths from 320 to 1,280 pixels. |
+| Keep credentials out of tool calls | Ordinary chat approval let a synthetic credential reach every simulated provider. A check only on remote requests still let the built-in editor echo a credential to chat and let a model introduce one in its answer. | `src/chat/tool.ts` checks the input before provider selection and the assembled reply before return. It handles cancellation, size limits and errors without forwarding raw provider exceptions. [Tool tests](../tests/unit/chatTool.test.ts) cover automatic approval, simulated providers, offline use and late cancellation. |
+
+### Evidence and decision
+
+Sources checked on 30 December 2026. [Grammarly reviews](https://www.g2.com/products/grammarly/reviews) include writers checking suggestions that miss their intended meaning. [Microsoft Word](https://support.microsoft.com/en-us/word/training/accept-tracked-changes) and [VS Code](https://code.visualstudio.com/docs/agents/run/review-code-edits) offer selective review. A [VS Code issue](https://github.com/microsoft/vscode/issues/337224) describes accidental bulk changes. A [Cursor forum discussion](https://forum.cursor.com/t/can-we-turn-off-accept-reject-step/120192) shows that required review can be unwelcome. These are adjacent products. They support keeping review optional, with direct Copy still available. A [writing study](https://arxiv.org/abs/2601.10236) motivates testing whether writers feel in control. It did not test this product.
+
+The following points are engineering estimates using the protocol's weights. The commercial column represents potential usefulness for adoption, with no measured demand or revenue. Data loss and disclosure risks required fixes regardless of score.
+
+| Approach | Use /25 | Feasible /15 | Safety /15 | Originality /15 | UX /10 | Adoption /10 | Upkeep /10 | Total |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Optional word choices, linked undo and draft recovery | 24 | 14 | 14 | 10 | 9 | 8 | 9 | 88 |
+| Editable second text box with reset | 20 | 14 | 10 | 5 | 8 | 7 | 8 | 72 |
+| Individual undo for every raw difference | 17 | 14 | 3 | 6 | 5 | 6 | 8 | 59 |
+| Keep the existing comparison | 10 | 15 | 6 | 0 | 5 | 4 | 10 | 50 |
+
+The chosen design reuses one comparison in both clients. Only short word substitutions with stable boundaries can be selected independently. A free-form editor would also need checks for altered protected text. Long comparisons keep the existing memory limit and leave Copy and Save available. The browser script grew from 9,917 to 13,529 bytes minified, before compression. The lazy engine stayed at 121,868 bytes.
+
+### Trust, accessibility and release scope
+
+- The [VS Code tool API](https://code.visualstudio.com/api/extension-guides/ai/tools) allows remembered approvals. Input and output checks therefore run on invocation, including local mode. [OWASP's disclosure guidance](https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/) informed the handling of inputs, generated text and error details. The host may already have received the submitted text. Use the offline sidebar for private drafts.
+- User text stays in text nodes or input values. No new identity, network permission, telemetry, dependency, storage schema or deployment change is required. Recovery uses the original in memory. The [security notes](../SECURITY.md) cover pattern limitations and the existing packaging advisories.
+- [W3C radio group behavior](https://www.w3.org/WAI/ARIA/apg/patterns/radio/), [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and [target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) informed the choices. Headless browsers exercise focus and sizing. Native screen readers, physical phones and live chat providers remain unverified.
+- Independent review found the sample loss and the unsafe grouping. The original swap examples now have regression tests. Preserve both sides of a comparison as an invariant and test each new grouping rule against actual structured output. Check both directions any time a new tool returns user text to another application.
+
+### Proposed adoption check
+
+1. Start with the existing playground and README. In a short usability session after release, ask five consenting developers to keep a specific word, save the result and recover their original draft. Record completion and confusion only. If fewer than four finish unaided, revisit the labels before adding shortcuts. No such study has run.
+2. After approval, pair the [Marketplace listing](https://code.visualstudio.com/api/references/extension-manifest) with [GitHub release notes](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases). Suggested copy follows.
+
+> Fix the typo and keep the wording you meant. Review simple word changes in the browser, then bring your chosen version into VS Code. Try a sample without losing your draft.
+
+### Verification on 30 December 2026
+
+- `npm run check` passed type checking, lint, 1,555 unit tests across 20 files and compilation. The starting suite had 1,523 unit tests.
+- `npm run test:integration` passed all 46 tests in VS Code 1.151.1 with no skips, up from 45 tests. The new case verifies grouped undo and restore for plain text, Markdown and XML. A [sidebar policy warning](compatibility.md#sidebar-policy-check) remains open despite a separate browser check confirming enforcement.
+- The site passed its type check and production build. The [playground test](compatibility.md#playground-review) passed in Chrome 159 and Firefox 159. Additional checks in Chrome covered seven pages, all six examples, a blocked download, a denied clipboard request and reduced motion. The clipboard test uses a substitute for the system clipboard.
+- The [MCP client check](compatibility.md#mcp-server) passed against the production build. The preview VSIX installed in a temporary profile, and its installed extension code matched the production bundle. It retains version 0.3.0. The checksum of the released VSIX stayed unchanged.
+- `npm audit --omit=dev` reported no known vulnerabilities. The full audit still flags two moderate findings in the packaging tools. The source scan matched only two synthetic test expressions.
+
+**Ready for local testing.** The next compatibility checks are a native screen reader and a physical phone. Recheck the sidebar warning with a fresh editor profile. The existing VSIX and hosted site remain available for comparison. No external listing, release or deployment was made in this review.
 
